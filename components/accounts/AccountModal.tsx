@@ -104,6 +104,10 @@ export default function AccountModal({
       };
 
       if (isEdit) {
+        // Balances are derived from transactions. Only send the balance when the
+        // user changed it; resending the value the form loaded with would undo
+        // transactions synced from the phone since then.
+        if (Number(form.currentBalance) === account!.currentBalance) delete payload.currentBalance;
         await api.patch(`/accounts/${account!.id}`, payload);
         toast.success('Account updated!');
       } else {
