@@ -62,6 +62,7 @@ export interface LoanSummary {
 export interface Investment {
   id: string;
   type: string;
+  name?: string;
   monthlyAmount?: number;
   principal?: number;
   durationMonths?: number;
@@ -75,7 +76,7 @@ export interface Investment {
 }
 
 export interface InvestmentSummary {
-  totalPrincipal: number;
+  totalInvested: number;
   totalMaturityValue: number;
 }
 

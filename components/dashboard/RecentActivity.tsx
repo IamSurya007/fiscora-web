@@ -18,6 +18,11 @@ interface ActivityItem {
   badge?: string;
 }
 
+function currentMonth() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+}
+
 export default function RecentActivity() {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,7 +31,8 @@ export default function RecentActivity() {
     const fetchActivity = async () => {
       setLoading(true);
       const results = await Promise.allSettled([
-        api.get('/expenses', { params: { limit: 5, page: 1 } }),
+        // The API requires a month and paginates by cursor, not page.
+        api.get('/expenses', { params: { month: currentMonth(), limit: 5 } }),
         api.get('/loans', { params: { status: 'ACTIVE', limit: 5 } }),
       ]);
 

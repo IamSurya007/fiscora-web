@@ -46,6 +46,7 @@ export default function InvestmentModal({
   const isEdit = !!investment?.id;
   const [form, setForm] = useState({
     type: 'RD',
+    name: '',
     monthlyAmount: '',
     principal: '',
     durationMonths: '',
@@ -61,6 +62,7 @@ export default function InvestmentModal({
     if (investment) {
       setForm({
         type: investment.type || 'RD',
+        name: investment.name || '',
         monthlyAmount: investment.monthlyAmount !== undefined ? investment.monthlyAmount.toString() : '',
         principal: investment.principal !== undefined ? investment.principal.toString() : '',
         durationMonths: investment.durationMonths !== undefined ? investment.durationMonths.toString() : '',
@@ -73,6 +75,7 @@ export default function InvestmentModal({
     } else {
       setForm({
         type: 'RD',
+        name: '',
         monthlyAmount: '',
         principal: '',
         durationMonths: '',
@@ -109,14 +112,23 @@ export default function InvestmentModal({
     e.preventDefault();
     setLoading(true);
     try {
+      // The API requires name, amounts and both dates; derive what the form can.
+      const monthly = form.monthlyAmount ? Number(form.monthlyAmount) : 0;
+      const months = form.durationMonths ? Number(form.durationMonths) : 0;
+      const principal = form.principal ? Number(form.principal) : monthly * months;
+      const start = form.startDate ? new Date(form.startDate) : new Date();
+      const maturity = form.maturityDate
+        ? new Date(form.maturityDate)
+        : new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
       const payload = {
         type: form.type,
-        monthlyAmount: form.monthlyAmount ? Number(form.monthlyAmount) : undefined,
-        principal: form.principal ? Number(form.principal) : undefined,
+        name: form.name.trim() || form.institution.trim() || form.type,
+        monthlyAmount: monthly,
+        principal,
         durationMonths: form.durationMonths ? Number(form.durationMonths) : undefined,
         interestRate: form.interestRate ? Number(form.interestRate) : undefined,
-        startDate: form.startDate ? new Date(form.startDate).toISOString() : undefined,
-        maturityDate: form.maturityDate ? new Date(form.maturityDate).toISOString() : undefined,
+        startDate: start.toISOString(),
+        maturityDate: maturity.toISOString(),
         maturityAmount: form.maturityAmount ? Number(form.maturityAmount) : undefined,
         institution: form.institution ? form.institution.trim() : undefined,
       };
@@ -130,8 +142,13 @@ export default function InvestmentModal({
       }
       onSuccess();
       onClose();
-    } catch {
-      toast.error(isEdit ? 'Failed to update investment' : 'Failed to add investment');
+    } catch (err) {
+      // Show the API's validation message instead of hiding it.
+      const msg = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
+      const detail = Array.isArray(msg) ? msg.join(', ') : msg;
+      toast.error(
+        `${isEdit ? 'Failed to update investment' : 'Failed to add investment'}${detail ? `: ${detail}` : ''}`,
+      );
     } finally {
       setLoading(false);
     }
@@ -161,6 +178,14 @@ export default function InvestmentModal({
             onChange={(e) => setForm({ ...form, institution: e.target.value })}
           />
         </div>
+
+        <Input
+          id="inv-name"
+          label="Name"
+          placeholder="e.g. Emergency RD, Nifty 50 SIP"
+          value={form.name}
+          onChange={(e) => setForm({ ...form, name: e.target.value })}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           {(form.type === 'RD' || form.type === 'SIP') && (

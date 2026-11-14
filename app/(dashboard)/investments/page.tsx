@@ -17,7 +17,7 @@ export default function InvestmentsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingInvestment, setEditingInvestment] = useState<Investment | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [summary, setSummary] = useState({ totalPrincipal: 0, totalMaturityValue: 0 });
+  const [summary, setSummary] = useState({ totalInvested: 0, totalMaturityValue: 0 });
 
   const fetchInvestments = async () => {
     setLoading(true);
@@ -27,7 +27,7 @@ export default function InvestmentsPage() {
         api.get('/investments/summary'),
       ]);
       setInvestments(Array.isArray(invRes.data) ? invRes.data : invRes.data?.data || []);
-      setSummary(sumRes.data || { totalPrincipal: 0, totalMaturityValue: 0 });
+      setSummary(sumRes.data || { totalInvested: 0, totalMaturityValue: 0 });
     } catch {
       toast.error('Failed to load investments');
     } finally {
@@ -97,11 +97,11 @@ export default function InvestmentsPage() {
       {/* Overview */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Principal', value: summary.totalPrincipal, icon: <PiggyBank size={18} className="text-[#3D7FE8]" />, color: '#3D7FE8' },
+          { label: 'Total Principal', value: summary.totalInvested, icon: <PiggyBank size={18} className="text-[#3D7FE8]" />, color: '#3D7FE8' },
           { label: 'Expected Maturity', value: summary.totalMaturityValue, icon: <Target size={18} className="text-[#1A7A4A]" />, color: '#1A7A4A' },
           {
             label: 'Expected Returns',
-            value: summary.totalMaturityValue - summary.totalPrincipal,
+            value: summary.totalMaturityValue - summary.totalInvested,
             icon: <TrendingUp size={18} className="text-[#1A7A4A]" />,
             color: '#1A7A4A',
           },

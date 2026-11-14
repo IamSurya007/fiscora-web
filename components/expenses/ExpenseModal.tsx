@@ -27,9 +27,12 @@ const methodOptions = [
 ];
 
 
+// datetime-local inputs take local time. toISOString() is UTC, which shifted
+// every saved expense by the UTC offset (5h30m earlier in IST) on each edit.
 function toInputDate(dateStr?: string) {
-  if (!dateStr) return new Date().toISOString().slice(0, 16);
-  return new Date(dateStr).toISOString().slice(0, 16);
+  const d = dateStr ? new Date(dateStr) : new Date();
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
 }
 
 export default function ExpenseModal({

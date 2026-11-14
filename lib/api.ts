@@ -17,8 +17,9 @@ api.interceptors.request.use(
         const { auth } = await import('./firebase');
         const user = auth.currentUser;
         if (user) {
-          // forceRefresh=true ensures we never send an expired token
-          const token = await user.getIdToken(true);
+          // The SDK refreshes the token itself when it is near expiry. Forcing a
+          // network refresh on every request caused random sign-outs on flaky networks.
+          const token = await user.getIdToken();
           config.headers['Authorization'] = `Bearer ${token}`;
         }
       }

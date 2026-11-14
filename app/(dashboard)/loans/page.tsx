@@ -25,7 +25,7 @@ export default function LoansPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [summary, setSummary] = useState({ totalOwed: 0, totalReceivable: 0 });
+  const [summary, setSummary] = useState({ totalOwed: 0, totalToReceive: 0 });
 
   const fetchLoans = async () => {
     setLoading(true);
@@ -35,7 +35,7 @@ export default function LoansPage() {
         api.get('/loans/summary'),
       ]);
       setLoans(Array.isArray(loansRes.data) ? loansRes.data : loansRes.data?.data || []);
-      setSummary(summaryRes.data || { totalOwed: 0, totalReceivable: 0 });
+      setSummary(summaryRes.data || { totalOwed: 0, totalToReceive: 0 });
     } catch {
       toast.error('Failed to load loans');
     } finally {
@@ -79,7 +79,7 @@ export default function LoansPage() {
     setEditingLoan(null);
   };
 
-  const netPosition = summary.totalReceivable - summary.totalOwed;
+  const netPosition = summary.totalToReceive - summary.totalOwed;
   const upcomingLoans = loans
     .filter((l) => l.status === 'ACTIVE' && l.repaymentDate)
     .sort((a, b) => new Date(a.repaymentDate!).getTime() - new Date(b.repaymentDate!).getTime())
@@ -110,7 +110,7 @@ export default function LoansPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: 'Total Owed', value: summary.totalOwed, icon: <TrendingDown size={18} className="text-[#C0293E]" />, color: '#C0293E' },
-          { label: 'Total Receivable', value: summary.totalReceivable, icon: <TrendingUp size={18} className="text-[#1A7A4A]" />, color: '#1A7A4A' },
+          { label: 'Total Receivable', value: summary.totalToReceive, icon: <TrendingUp size={18} className="text-[#1A7A4A]" />, color: '#1A7A4A' },
           { label: 'Net Position', value: Math.abs(netPosition), icon: <Landmark size={18} className="text-[#3D7FE8]" />, color: netPosition >= 0 ? '#1A7A4A' : '#C0293E', prefix: netPosition >= 0 ? '+' : '-' },
         ].map(({ label, value, icon, color, prefix = '' }) => (
           <div key={label} className="card p-4">

@@ -89,7 +89,8 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Developer Options */}
+      {/* Developer Options: dev builds only. The ID token is a live bearer credential. */}
+      {process.env.NODE_ENV !== 'production' && (
       <div>
         <h2 className="text-sm font-semibold text-[#7B8399] uppercase tracking-wide mb-3 px-1">
           Developer Options
@@ -122,6 +123,7 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Info card */}
       <div className="card p-5 border-[#3D7FE8]/30 bg-[#3D7FE8]/5">

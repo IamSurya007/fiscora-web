@@ -13,11 +13,11 @@ interface ExpenseSummary {
 
 interface LoanSummary {
   totalOwed: number;
-  totalReceivable: number;
+  totalToReceive: number;
 }
 
 interface InvestmentSummary {
-  totalPrincipal: number;
+  totalInvested: number;
   totalMaturityValue: number;
 }
 
@@ -58,7 +58,7 @@ export default function SummaryCards() {
     );
   }
 
-  const netLoan = (loanSummary?.totalReceivable ?? 0) - (loanSummary?.totalOwed ?? 0);
+  const netLoan = (loanSummary?.totalToReceive ?? 0) - (loanSummary?.totalOwed ?? 0);
 
   const cards: CardData[] = [
     {
@@ -81,7 +81,7 @@ export default function SummaryCards() {
     },
     {
       title: 'Investment Portfolio',
-      value: formatINR(investmentSummary?.totalPrincipal ?? 0),
+      value: formatINR(investmentSummary?.totalInvested ?? 0),
       subtitle: 'Expected Maturity',
       subtitleValue: formatINR(investmentSummary?.totalMaturityValue ?? 0),
       icon: <TrendingUp size={20} className="text-[#1A7A4A]" />,
