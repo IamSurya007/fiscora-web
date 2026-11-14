@@ -19,8 +19,13 @@ interface EditBudgetDrawerProps {
   onClose: () => void;
   month: string;
   onSuccess: () => void;
-  existingBudgets?: { category: string; limit: number }[];
 }
+
+/**
+ * 'all' limits apply to every month and are the same limits the mobile app
+ * edits. A month-specific set overrides them for that month only.
+ */
+type Scope = 'all' | 'month';
 
 const defaultCategories = ['food', 'groceries', 'transport', 'shopping', 'bills', 'entertainment'];
 
@@ -29,32 +34,47 @@ export default function EditBudgetDrawer({
   onClose,
   month,
   onSuccess,
-  existingBudgets = [],
 }: EditBudgetDrawerProps) {
   const [categories, setCategories] = useState<CategoryLimit[]>([]);
   const [loading, setLoading] = useState(false);
+  const [scope, setScope] = useState<Scope>('all');
+  const target = scope === 'all' ? 'all' : month;
   const registry = useCategories();
   const categoryOptions = registry.parents('expense').map((p) => ({ value: p.id, label: p.name }));
 
   useEffect(() => {
-    if (isOpen) {
-      if (existingBudgets.length > 0) {
-        setCategories(existingBudgets.map((b) => ({ category: b.category, limit: b.limit.toString() })));
-      } else {
-        setCategories(defaultCategories.map((c) => ({ category: c, limit: '' })));
-      }
-    }
-  }, [isOpen, existingBudgets]);
+    if (!isOpen) return;
+    let cancelled = false;
+    api
+      .get(`/budgets/${target}`)
+      .then((res) => {
+        if (cancelled) return;
+        const rows: { category: string; limit: number }[] = Array.isArray(res.data) ? res.data : [];
+        setCategories(
+          rows.length > 0
+            ? rows.map((b) => ({ category: b.category, limit: b.limit.toString() }))
+            : defaultCategories.map((c) => ({ category: c, limit: '' })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setCategories(defaultCategories.map((c) => ({ category: c, limit: '' })));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, target]);
 
   const handleSave = async () => {
+    // An empty list is allowed: it clears this scope's limits.
     const validCategories = categories.filter((c) => c.category && c.limit && Number(c.limit) > 0);
-    if (validCategories.length === 0) {
-      toast.error('Please add at least one budget limit');
+    const keys = validCategories.map((c) => c.category);
+    if (new Set(keys).size !== keys.length) {
+      toast.error('Each category can only have one limit');
       return;
     }
     setLoading(true);
     try {
-      await api.put(`/budgets/${month}`, {
+      await api.put(`/budgets/${target}`, {
         budgets: validCategories.map((c) => ({
           category: c.category,
           limit: Number(c.limit),
@@ -80,7 +100,9 @@ export default function EditBudgetDrawer({
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#E4E7EF]">
           <div>
             <h2 className="text-base font-semibold text-[#0D1B3E]">Set Budgets</h2>
-            <p className="text-xs text-[#7B8399]">{month}</p>
+            <p className="text-xs text-[#7B8399]">
+              {scope === 'all' ? 'Every month (also used by the mobile app)' : `Only ${month}`}
+            </p>
           </div>
           <button
             onClick={onClose}
@@ -92,6 +114,25 @@ export default function EditBudgetDrawer({
 
         {/* Category list */}
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F6FA] p-1 mb-2" role="radiogroup" aria-label="Budget scope">
+            {([
+              ['all', 'Every month'],
+              ['month', `Only ${month}`],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={scope === value}
+                onClick={() => setScope(value)}
+                className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
+                  scope === value ? 'bg-white text-[#0D1B3E] shadow-sm' : 'text-[#7B8399]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           {categories.map((cat, i) => (
             <div key={i} className="flex items-end gap-2">
               <div className="flex-1">

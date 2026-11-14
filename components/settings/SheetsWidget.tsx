@@ -10,7 +10,6 @@ import {
   Sheet, CheckCircle2, XCircle, ExternalLink, Unlink, RefreshCw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import axios from 'axios';
 
 interface SheetsStatus {
   connected: boolean;
@@ -45,70 +44,49 @@ export default function SheetsWidget() {
     // 2. Check for Google OAuth callback parameters
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
+    const state = searchParams.get('state');
 
     if (code) {
-      handleExchangeCode(code);
+      // Clear the code from the URL at once so a remount can't exchange it twice.
+      window.history.replaceState({}, document.title, window.location.pathname);
+      handleExchangeCode(code, state);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleExchangeCode = async (authCode: string) => {
+  const handleExchangeCode = async (authCode: string, state: string | null) => {
     setConnecting(true);
-    const toastId = toast.loading('Exchanging authorization code...');
+    const toastId = toast.loading('Connecting Google Sheets...');
 
     try {
+      // The state we sent to Google must come back unchanged (blocks login CSRF).
+      const expectedState = sessionStorage.getItem('fiscora_oauth_state');
+      sessionStorage.removeItem('fiscora_oauth_state');
+      if (!state || !expectedState || state !== expectedState) {
+        throw new Error('Google sign-in could not be verified. Please try connecting again.');
+      }
+
       const savedSheetsId = localStorage.getItem('fiscora_sheets_id') || localStorage.getItem('spendly_sheets_id');
       if (!savedSheetsId) {
         throw new Error('Spreadsheet ID missing from session. Please try connecting again.');
       }
 
-      const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-      const clientSecret = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_SECRET;
-
-      if (!clientId || !clientSecret) {
-        throw new Error('Google OAuth credentials not configured in frontend .env.local');
-      }
-
-      // Redirect URI must match the one sent to the authorize endpoint exactly
-      const redirectUri = `${window.location.origin}/settings`;
-
-      // Request token from Google
-      const tokenResponse = await axios.post(
-        'https://oauth2.googleapis.com/token',
-        new URLSearchParams({
-          client_id: clientId,
-          client_secret: clientSecret,
-          code: authCode,
-          grant_type: 'authorization_code',
-          redirect_uri: redirectUri,
-        }),
-        {
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        }
-      );
-
-      const { refresh_token } = tokenResponse.data;
-      if (!refresh_token) {
-        throw new Error('No refresh token returned. Revoke access from Google settings and try again.');
-      }
-
-      // Send refresh token to NestJS backend under sheetsToken
-      await api.post('/sheets/connect', {
+      // The API exchanges the code with Google, so the client secret never
+      // reaches the browser. The redirect URI must match the authorize request.
+      await api.post('/sheets/oauth/exchange', {
         sheetsId: savedSheetsId,
-        sheetsToken: refresh_token,
+        code: authCode,
+        redirectUri: `${window.location.origin}/settings`,
       });
 
       toast.success('Successfully connected Google Sheets!', { id: toastId });
       localStorage.removeItem('fiscora_sheets_id');
       localStorage.removeItem('spendly_sheets_id');
-
-      // Clean query parameters from URL
-      window.history.replaceState({}, document.title, window.location.pathname);
       fetchStatus();
     } catch (err: any) {
-      const errMsg = err.response?.data?.error_description || err.message || 'Failed to exchange authorization code';
+      const apiMsg = err.response?.data?.message;
+      const errMsg = (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) || err.message || 'Failed to connect Google Sheets';
       toast.error(errMsg, { id: toastId });
-      console.error('[Google OAuth Exchange Error]:', err);
     } finally {
       setConnecting(false);
     }
@@ -133,6 +111,9 @@ export default function SheetsWidget() {
     const redirectUri = `${window.location.origin}/settings`;
     const scope = 'https://www.googleapis.com/auth/spreadsheets';
 
+    const state = crypto.randomUUID();
+    sessionStorage.setItem('fiscora_oauth_state', state);
+
     const oauthUrl =
       `https://accounts.google.com/o/oauth2/v2/auth?` +
       `client_id=${clientId}` +
@@ -140,7 +121,8 @@ export default function SheetsWidget() {
       `&response_type=code` +
       `&scope=${encodeURIComponent(scope)}` +
       `&access_type=offline` +
-      `&prompt=consent`;
+      `&prompt=consent` +
+      `&state=${encodeURIComponent(state)}`;
 
     // Redirect to Google Consent screen
     window.location.href = oauthUrl;

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import api from '@/lib/api';
 import { Bell, BellOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -20,9 +19,9 @@ export default function FCMToggle() {
     try {
       const permission = await Notification.requestPermission();
       if (permission === 'granted') {
-        // In production, you'd get the actual FCM token from firebase/messaging
-        // For now, we'll send a placeholder to trigger the PATCH
-        await api.patch('/users/me/fcm', { fcmToken: 'browser-notification-enabled' });
+        // Web push isn't wired up yet. Don't PATCH a placeholder FCM token: the
+        // user has one token slot, and overwriting it stopped alerts reaching
+        // their phone.
         setGranted(true);
         toast.success('Notifications enabled!');
       } else {
@@ -47,7 +46,9 @@ export default function FCMToggle() {
         <div>
           <p className="text-sm font-semibold text-[#0D1B3E]">Push Notifications</p>
           <p className="text-xs text-[#7B8399]">
-            {granted ? 'Notifications are enabled' : 'Enable to receive alerts'}
+            {granted
+              ? 'Browser notifications allowed. Budget and loan alerts arrive in the mobile app.'
+              : 'Budget and loan alerts arrive in the mobile app'}
           </p>
         </div>
       </div>

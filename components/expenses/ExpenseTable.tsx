@@ -29,24 +29,29 @@ const methodColors: Record<string, 'default' | 'paid' | 'ok'> = {
 export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTableProps) {
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const categories = useCategories();
-  const limit = 15;
+  // The API pages by cursor (the last row's id), newest first, up to 100 rows.
+  const limit = 50;
+
+  const fetchPage = async (cursor?: string): Promise<Expense[]> => {
+    const params: Record<string, string | number> = { limit };
+    if (cursor) params.cursor = cursor;
+    if (filters.category) params.categoryId = filters.category;
+    if (filters.source) params.source = filters.source;
+    if (filters.month) params.month = filters.month;
+    const res = await api.get('/expenses', { params });
+    const rows: Expense[] = Array.isArray(res.data) ? res.data : res.data.data || [];
+    setHasMore(rows.length === limit);
+    return rows;
+  };
 
   const fetchExpenses = async () => {
     setLoading(true);
     try {
-      const params: Record<string, string | number> = { page, limit };
-      if (filters.category) params.categoryId = filters.category;
-      if (filters.source) params.source = filters.source;
-      if (filters.month) params.month = filters.month;
-
-      const res = await api.get('/expenses', { params });
-      const data = res.data;
-      setExpenses(Array.isArray(data) ? data : data.data || []);
-      setTotal(data.total || data.count || 0);
+      setExpenses(await fetchPage());
     } catch {
       toast.error('Failed to load expenses');
     } finally {
@@ -54,10 +59,24 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
     }
   };
 
+  const loadMore = async () => {
+    const last = expenses[expenses.length - 1];
+    if (!last) return;
+    setLoadingMore(true);
+    try {
+      const rows = await fetchPage(last.id);
+      setExpenses((prev) => [...prev, ...rows]);
+    } catch {
+      toast.error('Failed to load more expenses');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   useEffect(() => {
     fetchExpenses();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, filters, refreshKey]);
+  }, [filters, refreshKey]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this expense?')) return;
@@ -86,8 +105,6 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
       </div>
     );
   }
-
-  const totalPages = Math.ceil(total / limit);
 
   return (
     <div>
@@ -150,8 +167,8 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
                       )}
                     </div>
                   </td>
-                  <td className={`py-3 px-2 font-semibold whitespace-nowrap ${isExcluded ? 'text-gray-400 line-through' : 'text-[#C0293E]'}`}>
-                    -{formatINR(expense.amount)}
+                  <td className={`py-3 px-2 font-semibold whitespace-nowrap ${isExcluded ? 'text-gray-400 line-through' : expense.amount < 0 ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}`}>
+                    {expense.amount < 0 ? '+' : '-'}{formatINR(Math.abs(expense.amount))}
                   </td>
                   <td className="py-3 px-2 pr-0">
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
@@ -179,30 +196,11 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
         </table>
       </div>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between pt-4 border-t border-[#E4E7EF] mt-4">
-          <p className="text-xs text-[#7B8399]">
-            Page {page} of {totalPages} · {total} expenses
-          </p>
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => p - 1)}
-              disabled={page <= 1}
-            >
-              Previous
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={page >= totalPages}
-            >
-              Next
-            </Button>
-          </div>
+      {hasMore && (
+        <div className="flex justify-center pt-4 border-t border-[#E4E7EF] mt-4">
+          <Button variant="ghost" size="sm" onClick={loadMore} loading={loadingMore}>
+            Load more
+          </Button>
         </div>
       )}
     </div>

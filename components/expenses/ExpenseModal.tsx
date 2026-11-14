@@ -45,6 +45,7 @@ export default function ExpenseModal({
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [form, setForm] = useState({
     amount: '',
+    isCredit: false,
     category: '',
     note: '',
     date: toInputDate(),
@@ -83,8 +84,10 @@ export default function ExpenseModal({
           ? expense.is_counted_as_spend
           : true;
 
+      // Credits are stored as negative amounts; the form edits the magnitude.
       setForm({
-        amount: expense.amount?.toString() || '',
+        amount: expense.amount !== undefined ? Math.abs(expense.amount).toString() : '',
+        isCredit: (expense.amount ?? 0) < 0,
         category: expense.category || '',
         note: expense.note || '',
         date: toInputDate(expense.date),
@@ -103,6 +106,7 @@ export default function ExpenseModal({
       setCategoryValue(null);
       setForm({
         amount: '',
+        isCredit: false,
         category: '',
         note: '',
         date: toInputDate(),
@@ -136,6 +140,7 @@ export default function ExpenseModal({
       const sub = categories.byId(categoryValue!.subcategoryId);
       const payload = {
         amount: Number(form.amount),
+        isCredit: form.isCredit,
         category: parent?.name ?? categoryValue!.categoryId,
         categoryId: categoryValue!.categoryId,
         subcategoryId: categoryValue!.subcategoryId ?? undefined,
@@ -181,10 +186,31 @@ export default function ExpenseModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEdit ? 'Edit Expense' : 'Add Expense'}
+      title={isEdit ? 'Edit Transaction' : 'Add Transaction'}
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F6FA] p-1" role="radiogroup" aria-label="Transaction type">
+          {[
+            { credit: false, label: 'Money out' },
+            { credit: true, label: 'Money in' },
+          ].map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              role="radio"
+              aria-checked={form.isCredit === opt.credit}
+              onClick={() => setForm({ ...form, isCredit: opt.credit })}
+              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                form.isCredit === opt.credit
+                  ? opt.credit ? 'bg-white text-[#1A7A4A] shadow-sm' : 'bg-white text-[#C0293E] shadow-sm'
+                  : 'text-[#7B8399]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <Input
             id="expense-amount"
@@ -276,7 +302,7 @@ export default function ExpenseModal({
             Cancel
           </Button>
           <Button type="submit" fullWidth loading={loading} id="expense-submit-btn">
-            {isEdit ? 'Update' : 'Add Expense'}
+            {isEdit ? 'Update' : form.isCredit ? 'Add Income' : 'Add Expense'}
           </Button>
         </div>
       </form>

@@ -116,10 +116,6 @@ export default function BudgetsPage() {
         onClose={() => setDrawerOpen(false)}
         month={month}
         onSuccess={fetchBudgets}
-        existingBudgets={budgets
-          // Limits set in the mobile app apply to every month ('all') and are edited there.
-          .filter((b) => (b.month ?? month) === month)
-          .map((b) => ({ category: b.categoryId ?? b.category, limit: b.limit }))}
       />
     </div>
   );

@@ -68,7 +68,7 @@ export default function LandingPage() {
       icon: Receipt,
       iconColor: 'text-blue-600 bg-blue-50',
       title: 'Expense Tracking',
-      desc: 'Automatic SMS parsing, quick manual entry, receipt OCR scanning, and powerful search/filter filters to organize expenses.',
+      desc: 'Automatic SMS parsing, quick manual entry, and category, source and month filters to organize expenses.',
     },
     {
       icon: PiggyBank,
@@ -80,7 +80,7 @@ export default function LandingPage() {
       icon: Landmark,
       iconColor: 'text-indigo-600 bg-indigo-50',
       title: 'Loan Manager',
-      desc: 'Track money lent and borrowed with custom statuses, due dates, repayment records, and automated reminders.',
+      desc: 'Track money lent and borrowed with statuses, due dates and repayment reminders.',
     },
     {
       icon: TrendingUp,
@@ -92,7 +92,7 @@ export default function LandingPage() {
       icon: LayoutDashboard,
       iconColor: 'text-amber-600 bg-amber-50',
       title: 'Web Dashboard',
-      desc: 'Access a real-time synchronized view of your finances on the web, complete with summary charts and obligation timelines.',
+      desc: 'Access a real-time synchronized view of your finances on the web, complete with summary cards and upcoming repayments.',
     },
     {
       icon: FileSpreadsheet,
@@ -410,16 +410,12 @@ export default function LandingPage() {
                 </div>
                 <h3 className="text-xl font-bold text-slate-900 mb-3">Flutter Mobile Client</h3>
                 <p className="text-sm text-slate-500 leading-relaxed mb-6">
-                  Perfect for on-the-go tracking. Our Flutter app features zero-friction background SMS capturing for transaction tracking, receipt scanner OCR, offline data support, and instant cloud integration.
+                  Perfect for on-the-go tracking. Our Flutter app features zero-friction background SMS capturing for transaction tracking, offline data support, and instant cloud sync.
                 </p>
                 <div className="space-y-2.5 mb-8">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
                     <CheckCircle2 size={16} className="text-emerald-500 stroke-[2.5px]" />
                     <span>Real-time background SMS scraping</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
-                    <CheckCircle2 size={16} className="text-emerald-500 stroke-[2.5px]" />
-                    <span>Optical Character Recognition (OCR) for receipt photos</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-600">
                     <CheckCircle2 size={16} className="text-emerald-500 stroke-[2.5px]" />
@@ -450,7 +446,7 @@ export default function LandingPage() {
                 <div className="space-y-2.5 mb-8">
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
                     <CheckCircle2 size={16} className="text-emerald-400 stroke-[2.5px]" />
-                    <span>Interactive charts and metrics</span>
+                    <span>Summary cards and budget progress</span>
                   </div>
                   <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
                     <CheckCircle2 size={16} className="text-emerald-400 stroke-[2.5px]" />
@@ -502,7 +498,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-lg font-bold text-slate-900 mb-2">Log Transactions</h3>
               <p className="text-sm text-slate-500">
-                Fiscora auto-parses banking SMS warnings instantly. You can also log manually or take receipt photos to extract data.
+                Fiscora auto-parses banking SMS warnings instantly. You can also log transactions manually in seconds.
               </p>
             </div>
 
