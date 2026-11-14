@@ -16,6 +16,8 @@ export interface Account {
 export interface Expense {
   id: string;
   amount: number;
+  /** Set for a transfer between the user's own accounts: the receiving account. */
+  transferAccountId?: string | null;
   /** Display name of the parent category when written. */
   category: string;
   /** Parent category id, e.g. `food`. */

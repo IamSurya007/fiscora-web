@@ -167,8 +167,8 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
                       )}
                     </div>
                   </td>
-                  <td className={`py-3 px-2 font-semibold whitespace-nowrap ${isExcluded ? 'text-gray-400 line-through' : expense.amount < 0 ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}`}>
-                    {expense.amount < 0 ? '+' : '-'}{formatINR(Math.abs(expense.amount))}
+                  <td className={`py-3 px-2 font-semibold whitespace-nowrap ${expense.transferAccountId ? 'text-[#7B8399]' : isExcluded ? 'text-gray-400 line-through' : expense.amount < 0 ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}`}>
+                    {expense.transferAccountId ? '' : expense.amount < 0 ? '+' : '-'}{formatINR(Math.abs(expense.amount))}
                   </td>
                   <td className="py-3 px-2 pr-0">
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">

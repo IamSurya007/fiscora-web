@@ -46,6 +46,8 @@ export default function ExpenseModal({
   const [form, setForm] = useState({
     amount: '',
     isCredit: false,
+    isTransfer: false,
+    transferTo: '',
     category: '',
     note: '',
     date: toInputDate(),
@@ -88,6 +90,8 @@ export default function ExpenseModal({
       setForm({
         amount: expense.amount !== undefined ? Math.abs(expense.amount).toString() : '',
         isCredit: (expense.amount ?? 0) < 0,
+        isTransfer: !!expense.transferAccountId,
+        transferTo: expense.transferAccountId || '',
         category: expense.category || '',
         note: expense.note || '',
         date: toInputDate(expense.date),
@@ -107,6 +111,8 @@ export default function ExpenseModal({
       setForm({
         amount: '',
         isCredit: false,
+        isTransfer: false,
+        transferTo: '',
         category: '',
         note: '',
         date: toInputDate(),
@@ -124,7 +130,10 @@ export default function ExpenseModal({
     const errs: Record<string, string> = {};
     if (!form.amount || isNaN(Number(form.amount)) || Number(form.amount) <= 0)
       errs.amount = 'Valid amount is required';
-    if (!categoryValue) errs.category = 'Category is required';
+    if (form.isTransfer) {
+      if (!form.transferTo || form.transferTo === form.accountId)
+        errs.transferTo = 'Pick a different account to transfer to';
+    } else if (!categoryValue) errs.category = 'Category is required';
     if (!form.date) errs.date = 'Date is required';
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -136,14 +145,19 @@ export default function ExpenseModal({
 
     setLoading(true);
     try {
-      const parent = categories.byId(categoryValue!.categoryId);
-      const sub = categories.byId(categoryValue!.subcategoryId);
+      // A transfer is always filed as a self transfer (never spend or income).
+      const chosen = form.isTransfer
+        ? { categoryId: 'transfers', subcategoryId: 'transfers.self' }
+        : categoryValue!;
+      const parent = categories.byId(chosen.categoryId);
+      const sub = categories.byId(chosen.subcategoryId);
       const payload = {
         amount: Number(form.amount),
-        isCredit: form.isCredit,
-        category: parent?.name ?? categoryValue!.categoryId,
-        categoryId: categoryValue!.categoryId,
-        subcategoryId: categoryValue!.subcategoryId ?? undefined,
+        isCredit: form.isTransfer ? false : form.isCredit,
+        transferAccountId: form.isTransfer ? form.transferTo : undefined,
+        category: parent?.name ?? chosen.categoryId,
+        categoryId: chosen.categoryId,
+        subcategoryId: chosen.subcategoryId ?? undefined,
         subcategory: sub?.name,
         note: form.note || undefined,
         date: new Date(form.date).toISOString(),
@@ -151,8 +165,8 @@ export default function ExpenseModal({
         merchant: form.merchant || undefined,
         source: form.source,
         accountId: form.accountId || 'default_bank',
-        isCountedAsSpend: form.isCountedAsSpend,
-        is_counted_as_spend: form.isCountedAsSpend,
+        isCountedAsSpend: form.isTransfer ? false : form.isCountedAsSpend,
+        is_counted_as_spend: form.isTransfer ? false : form.isCountedAsSpend,
       };
 
       if (isEdit) {
@@ -174,10 +188,15 @@ export default function ExpenseModal({
     }
   };
 
+  // Transactions store the id devices use for an account (clientId when it
+  // has one), so option values must match that or edits show the wrong account.
+  const accountKey = (a: Account) => a.clientId || a.id;
   const accountOptions = [
-    { value: 'default_bank', label: 'Default Bank Account' },
+    ...(accounts.some((a) => accountKey(a) === 'default_bank')
+      ? []
+      : [{ value: 'default_bank', label: 'Default Bank Account' }]),
     ...accounts.map((a) => ({
-      value: a.id,
+      value: accountKey(a),
       label: `${a.name}${a.accountNumberLast4 ? ` (•••• ${a.accountNumberLast4})` : ''}`,
     })),
   ];
@@ -190,26 +209,30 @@ export default function ExpenseModal({
       size="md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F6FA] p-1" role="radiogroup" aria-label="Transaction type">
-          {[
-            { credit: false, label: 'Money out' },
-            { credit: true, label: 'Money in' },
-          ].map((opt) => (
-            <button
-              key={opt.label}
-              type="button"
-              role="radio"
-              aria-checked={form.isCredit === opt.credit}
-              onClick={() => setForm({ ...form, isCredit: opt.credit })}
-              className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
-                form.isCredit === opt.credit
-                  ? opt.credit ? 'bg-white text-[#1A7A4A] shadow-sm' : 'bg-white text-[#C0293E] shadow-sm'
-                  : 'text-[#7B8399]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="grid grid-cols-3 gap-2 rounded-xl bg-[#F4F6FA] p-1" role="radiogroup" aria-label="Transaction type">
+          {([
+            { kind: 'out', label: 'Money out', active: 'text-[#C0293E]' },
+            { kind: 'in', label: 'Money in', active: 'text-[#1A7A4A]' },
+            { kind: 'transfer', label: 'Transfer', active: 'text-[#0D1B3E]' },
+          ] as const).map((opt) => {
+            const current = form.isTransfer ? 'transfer' : form.isCredit ? 'in' : 'out';
+            return (
+              <button
+                key={opt.label}
+                type="button"
+                role="radio"
+                aria-checked={current === opt.kind}
+                onClick={() =>
+                  setForm({ ...form, isCredit: opt.kind === 'in', isTransfer: opt.kind === 'transfer' })
+                }
+                className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                  current === opt.kind ? `bg-white shadow-sm ${opt.active}` : 'text-[#7B8399]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Input
@@ -234,20 +257,34 @@ export default function ExpenseModal({
           />
         </div>
 
-        <CategoryPicker
-          registry={categories}
-          value={categoryValue}
-          onChange={setCategoryValue}
-          error={errors.category}
-        />
+        {!form.isTransfer && (
+          <CategoryPicker
+            registry={categories}
+            value={categoryValue}
+            onChange={setCategoryValue}
+            error={errors.category}
+          />
+        )}
 
         <Select
           id="expense-account"
-          label="Account / Payment Source"
+          label={form.isTransfer ? 'From account' : 'Account / Payment Source'}
           options={accountOptions}
           value={form.accountId}
           onChange={(e) => setForm({ ...form, accountId: e.target.value })}
         />
+
+        {form.isTransfer && (
+          <Select
+            id="expense-transfer-to"
+            label="To account (e.g. the credit card you paid)"
+            options={accountOptions.filter((o) => o.value !== form.accountId)}
+            value={form.transferTo}
+            onChange={(e) => setForm({ ...form, transferTo: e.target.value })}
+            placeholder="Select account"
+            error={errors.transferTo}
+          />
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Select
