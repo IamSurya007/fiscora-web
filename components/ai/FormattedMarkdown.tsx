@@ -3,7 +3,6 @@
 import React from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import rehypeRaw from 'rehype-raw';
 
 interface FormattedMarkdownProps {
   content: string;
@@ -15,8 +14,11 @@ export default function FormattedMarkdown({ content, className = '' }: Formatted
     <div className={`formatted-markdown text-sm leading-relaxed text-slate-800 ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
-        rehypePlugins={[rehypeRaw]}
+        // No rehype-raw: model output may echo attacker-controlled text (SMS
+        // merchants, notes), so raw HTML such as <iframe srcdoc> must not render.
         components={{
+          // Remote images would load with no click and could leak data in the URL.
+          img: () => null,
           table: ({ children }) => (
             <div className="my-3 w-full overflow-x-auto rounded-xl border border-slate-200/80 shadow-xs bg-white">
               <table className="w-full text-left text-xs border-collapse min-w-[520px]">
