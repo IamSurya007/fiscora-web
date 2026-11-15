@@ -56,6 +56,8 @@ export default function ExpenseModal({
     source: 'MANUAL',
     accountId: 'default_bank',
     isCountedAsSpend: true,
+    // '' = follow the account's ownership (business account -> business).
+    scope: '' as '' | 'personal' | 'business',
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -100,6 +102,7 @@ export default function ExpenseModal({
         source: expense.source || 'MANUAL',
         accountId: expense.accountId || 'default_bank',
         isCountedAsSpend: spendFlag,
+        scope: expense.scope ?? 'personal',
       });
       setCategoryValue(
         expense.categoryId
@@ -121,6 +124,7 @@ export default function ExpenseModal({
         source: 'MANUAL',
         accountId: 'default_bank',
         isCountedAsSpend: true,
+        scope: '',
       });
     }
     setErrors({});
@@ -167,6 +171,7 @@ export default function ExpenseModal({
         accountId: form.accountId || 'default_bank',
         isCountedAsSpend: form.isTransfer ? false : form.isCountedAsSpend,
         is_counted_as_spend: form.isTransfer ? false : form.isCountedAsSpend,
+        scope: effectiveScope,
       };
 
       if (isEdit) {
@@ -191,6 +196,11 @@ export default function ExpenseModal({
   // Transactions store the id devices use for an account (clientId when it
   // has one), so option values must match that or edits show the wrong account.
   const accountKey = (a: Account) => a.clientId || a.id;
+  const selectedAccount = accounts.find((a) => accountKey(a) === form.accountId);
+  const ownership = selectedAccount?.ownership ?? 'personal';
+  const effectiveScope: 'personal' | 'business' =
+    form.scope || (ownership === 'business' ? 'business' : 'personal');
+  const showScopeToggle = ownership !== 'personal' || form.scope === 'business';
   const accountOptions = [
     ...(accounts.some((a) => accountKey(a) === 'default_bank')
       ? []
@@ -273,6 +283,25 @@ export default function ExpenseModal({
           value={form.accountId}
           onChange={(e) => setForm({ ...form, accountId: e.target.value })}
         />
+
+        {showScopeToggle && (
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-[#F4F6FA] p-1" role="radiogroup" aria-label="Personal or business">
+            {(['personal', 'business'] as const).map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={effectiveScope === value}
+                onClick={() => setForm({ ...form, scope: value })}
+                className={`rounded-lg py-2 text-sm font-semibold transition-colors ${
+                  effectiveScope === value ? 'bg-white shadow-sm text-[#0D1B3E]' : 'text-[#7B8399]'
+                }`}
+              >
+                {value === 'personal' ? 'Personal' : 'Business'}
+              </button>
+            ))}
+          </div>
+        )}
 
         {form.isTransfer && (
           <Select

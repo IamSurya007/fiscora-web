@@ -23,6 +23,14 @@ const accountTypeOptions = [
   { value: 'wallet', label: 'Digital Wallet' },
 ];
 
+type Ownership = 'personal' | 'business' | 'mixed';
+
+const ownershipOptions = [
+  { value: 'personal', label: 'Personal' },
+  { value: 'business', label: 'Business' },
+  { value: 'mixed', label: 'Mixed (personal + business)' },
+];
+
 const presetColors = [
   { label: 'Blue', value: 4282204136, hex: '#3D7FE8' },
   { label: 'Emerald', value: 4280015434, hex: '#1A7A4A' },
@@ -47,6 +55,7 @@ export default function AccountModal({
     dueDay: '',
     accountNumberLast4: '',
     colorValue: presetColors[0].value,
+    ownership: 'personal' as Ownership,
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -61,6 +70,7 @@ export default function AccountModal({
         dueDay: account.dueDay ? String(account.dueDay) : '',
         accountNumberLast4: account.accountNumberLast4 || '',
         colorValue: account.colorValue || presetColors[0].value,
+        ownership: account.ownership ?? 'personal',
       });
     } else {
       setForm({
@@ -71,6 +81,7 @@ export default function AccountModal({
         dueDay: '',
         accountNumberLast4: '',
         colorValue: presetColors[0].value,
+        ownership: 'personal',
       });
     }
     setErrors({});
@@ -109,6 +120,7 @@ export default function AccountModal({
             : undefined,
         accountNumberLast4: form.accountNumberLast4.trim() || undefined,
         colorValue: form.colorValue,
+        ownership: form.ownership,
       };
 
       if (isEdit) {
@@ -174,6 +186,14 @@ export default function AccountModal({
             onChange={(e) => setForm({ ...form, accountNumberLast4: e.target.value })}
           />
         </div>
+
+        <Select
+          id="account-ownership"
+          label="Used for"
+          options={ownershipOptions}
+          value={form.ownership}
+          onChange={(e) => setForm({ ...form, ownership: e.target.value as Ownership })}
+        />
 
         <div className="grid grid-cols-2 gap-3">
           <Input
