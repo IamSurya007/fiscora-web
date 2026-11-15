@@ -4,6 +4,8 @@ export interface Account {
   type: 'bank' | 'credit_card' | 'cash' | 'wallet';
   currentBalance: number;
   creditLimit?: number;
+  /** Credit cards: day of month the payment is due (1-31). */
+  dueDay?: number | null;
   accountNumberLast4?: string;
   colorValue?: number;
   clientId?: string;

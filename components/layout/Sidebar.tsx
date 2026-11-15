@@ -12,12 +12,14 @@ import {
   Settings,
   Wallet,
   CreditCard,
+  CalendarClock,
 } from 'lucide-react';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/expenses', label: 'Expenses', icon: Receipt },
+  { href: '/bills', label: 'Bills', icon: CalendarClock },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/loans', label: 'Loans', icon: Landmark },
   { href: '/investments', label: 'Investments', icon: TrendingUp },

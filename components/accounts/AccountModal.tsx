@@ -44,6 +44,7 @@ export default function AccountModal({
     type: 'bank' as 'bank' | 'credit_card' | 'cash' | 'wallet',
     currentBalance: '',
     creditLimit: '',
+    dueDay: '',
     accountNumberLast4: '',
     colorValue: presetColors[0].value,
   });
@@ -57,6 +58,7 @@ export default function AccountModal({
         type: account.type || 'bank',
         currentBalance: account.currentBalance !== undefined ? account.currentBalance.toString() : '0',
         creditLimit: account.creditLimit !== undefined ? account.creditLimit.toString() : '0',
+        dueDay: account.dueDay ? String(account.dueDay) : '',
         accountNumberLast4: account.accountNumberLast4 || '',
         colorValue: account.colorValue || presetColors[0].value,
       });
@@ -66,6 +68,7 @@ export default function AccountModal({
         type: 'bank',
         currentBalance: '0',
         creditLimit: '0',
+        dueDay: '',
         accountNumberLast4: '',
         colorValue: presetColors[0].value,
       });
@@ -99,6 +102,11 @@ export default function AccountModal({
         type: form.type,
         currentBalance: Number(form.currentBalance),
         creditLimit: form.type === 'credit_card' ? Number(form.creditLimit) : 0,
+        // Due day drives the card bill in Upcoming bills.
+        dueDay:
+          form.type === 'credit_card' && Number(form.dueDay) >= 1 && Number(form.dueDay) <= 31
+            ? Number(form.dueDay)
+            : undefined,
         accountNumberLast4: form.accountNumberLast4.trim() || undefined,
         colorValue: form.colorValue,
       };
@@ -191,6 +199,18 @@ export default function AccountModal({
               onChange={(e) => setForm({ ...form, creditLimit: e.target.value })}
               error={errors.creditLimit}
               required
+            />
+          ) : null}
+          {form.type === 'credit_card' ? (
+            <Input
+              id="account-due-day"
+              label="Payment due day (1-31)"
+              type="number"
+              min="1"
+              max="31"
+              placeholder="e.g. 5"
+              value={form.dueDay}
+              onChange={(e) => setForm({ ...form, dueDay: e.target.value })}
             />
           ) : (
             <div className="flex flex-col justify-end">
