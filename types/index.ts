@@ -52,8 +52,26 @@ export interface Loan {
   repaymentDate?: string;
   notes?: string;
   status: 'ACTIVE' | 'PAID' | 'OVERDUE' | 'PARTIAL';
+  /** Annual interest rate in percent. */
+  interestRate?: number;
+  isEmi?: boolean;
+  /** Override EMI; null = computed from principal, rate and tenure. */
+  emiAmount?: number | null;
+  tenureMonths?: number | null;
+  /** First instalment's due date, 'YYYY-MM-DD'. */
+  emiStartDate?: string | null;
+  emiDayOfMonth?: number | null;
+  repayments?: LoanRepayment[] | null;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface LoanRepayment {
+  id: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  amount: number;
+  note?: string | null;
 }
 
 export interface LoanSummary {
