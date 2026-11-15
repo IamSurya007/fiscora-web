@@ -17,6 +17,7 @@ import {
   Scale,
   Briefcase,
   Calculator,
+  Users,
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/business', label: 'Business', icon: Briefcase },
   { href: '/loans', label: 'Loans', icon: Landmark },
+  { href: '/customers', label: 'Customers', icon: Users },
   { href: '/investments', label: 'Investments', icon: TrendingUp },
   { href: '/tax', label: 'Tax', icon: Calculator },
   { href: '/settings', label: 'Settings', icon: Settings },
