@@ -15,6 +15,7 @@ import {
   CalendarClock,
   BarChart3,
   Scale,
+  Users,
 } from 'lucide-react';
 
 const navItems = [
@@ -26,6 +27,7 @@ const navItems = [
   { href: '/review', label: 'Month review', icon: BarChart3 },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/loans', label: 'Loans', icon: Landmark },
+  { href: '/customers', label: 'Customers', icon: Users },
   { href: '/investments', label: 'Investments', icon: TrendingUp },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
