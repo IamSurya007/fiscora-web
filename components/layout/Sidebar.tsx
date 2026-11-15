@@ -13,6 +13,7 @@ import {
   Wallet,
   CreditCard,
   CalendarClock,
+  BarChart3,
 } from 'lucide-react';
 
 const navItems = [
@@ -20,6 +21,7 @@ const navItems = [
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/expenses', label: 'Expenses', icon: Receipt },
   { href: '/bills', label: 'Bills', icon: CalendarClock },
+  { href: '/review', label: 'Month review', icon: BarChart3 },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/loans', label: 'Loans', icon: Landmark },
   { href: '/investments', label: 'Investments', icon: TrendingUp },

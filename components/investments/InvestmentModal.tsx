@@ -54,6 +54,7 @@ export default function InvestmentModal({
     startDate: '',
     maturityDate: '',
     maturityAmount: '',
+    currentValue: '',
     institution: '',
   });
   const [loading, setLoading] = useState(false);
@@ -71,6 +72,7 @@ export default function InvestmentModal({
         maturityDate: formatDateForInput(investment.maturityDate),
         maturityAmount: investment.maturityAmount !== undefined ? investment.maturityAmount.toString() : '',
         institution: investment.institution || '',
+        currentValue: investment.currentValue != null ? String(investment.currentValue) : '',
       });
     } else {
       setForm({
@@ -83,6 +85,7 @@ export default function InvestmentModal({
         startDate: '',
         maturityDate: '',
         maturityAmount: '',
+        currentValue: '',
         institution: '',
       });
     }
@@ -131,6 +134,7 @@ export default function InvestmentModal({
         maturityDate: maturity.toISOString(),
         maturityAmount: form.maturityAmount ? Number(form.maturityAmount) : undefined,
         institution: form.institution ? form.institution.trim() : undefined,
+        currentValue: form.currentValue !== '' ? Number(form.currentValue) : undefined,
       };
 
       if (isEdit) {
@@ -178,6 +182,16 @@ export default function InvestmentModal({
             onChange={(e) => setForm({ ...form, institution: e.target.value })}
           />
         </div>
+
+        <Input
+          id="inv-current-value"
+          label="Current value (₹, optional)"
+          type="number"
+          min="0"
+          placeholder="Latest value from your statement or app"
+          value={form.currentValue}
+          onChange={(e) => setForm({ ...form, currentValue: e.target.value })}
+        />
 
         <Input
           id="inv-name"

@@ -74,6 +74,8 @@ export interface Investment {
   startDate?: string;
   maturityDate?: string;
   maturityAmount?: number;
+  /** Latest market/current value, if the user tracks it. */
+  currentValue?: number | null;
   institution?: string;
   createdAt?: string;
   updatedAt?: string;
