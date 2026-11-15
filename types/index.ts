@@ -6,6 +6,8 @@ export interface Account {
   creditLimit?: number;
   /** Credit cards: day of month the payment is due (1-31). */
   dueDay?: number | null;
+  /** 'personal' (default), 'business' or 'mixed'. */
+  ownership?: 'personal' | 'business' | 'mixed';
   accountNumberLast4?: string;
   colorValue?: number;
   clientId?: string;
@@ -20,6 +22,8 @@ export interface Expense {
   amount: number;
   /** Set for a transfer between the user's own accounts: the receiving account. */
   transferAccountId?: string | null;
+  /** 'personal' (default) or 'business'. */
+  scope?: 'personal' | 'business';
   /** Display name of the parent category when written. */
   category: string;
   /** Parent category id, e.g. `food`. */
