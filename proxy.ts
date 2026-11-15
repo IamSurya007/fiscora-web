@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 // Routes that require authentication
-const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/settings', '/orbit-demo'];
+const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/networth', '/settings', '/orbit-demo'];
 // Routes only accessible when NOT authenticated
 const authPaths = ['/login'];
 
