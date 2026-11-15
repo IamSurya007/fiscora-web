@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, LogOut, Menu } from 'lucide-react';
 import { amountsHidden, HIDE_AMOUNTS_KEY } from '@/lib/formatters';
 import Button from '@/components/ui/Button';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 interface NavbarProps {
   onMenuClick?: () => void;
@@ -16,6 +16,12 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
   const { user, signOut } = useAuth();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
+  // Read after mount so the server-rendered icon matches the first client render.
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setHidden(amountsHidden()));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const handleSignOut = async () => {
     setSigningOut(true);
@@ -80,7 +86,7 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
           aria-label="Show or hide amounts"
           title="Show or hide amounts"
         >
-          {typeof window !== 'undefined' && amountsHidden() ? <EyeOff size={16} /> : <Eye size={16} />}
+          {hidden ? <EyeOff size={16} /> : <Eye size={16} />}
         </button>
 
         <div className="w-px h-5 bg-[#E4E7EF]" />
