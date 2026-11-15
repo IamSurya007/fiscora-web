@@ -3,12 +3,15 @@
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
 import LoanModal from '@/components/loans/LoanModal';
+import RepaymentModal from '@/components/loans/RepaymentModal';
+import LoanDetailsModal from '@/components/loans/LoanDetailsModal';
+import { nextDueRow, outstanding } from '@/lib/emi';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import Select from '@/components/ui/Select';
 import { formatINR, formatDate, daysRemaining } from '@/lib/formatters';
-import { Plus, Landmark, TrendingUp, TrendingDown, AlertCircle, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Landmark, TrendingUp, TrendingDown, AlertCircle, Pencil, Trash2, HandCoins, ListOrdered } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Loan } from '@/types';
 
@@ -25,6 +28,10 @@ export default function LoansPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [repaymentLoanId, setRepaymentLoanId] = useState<string | null>(null);
+  const [detailsLoanId, setDetailsLoanId] = useState<string | null>(null);
+  const repaymentLoan = loans.find((l) => l.id === repaymentLoanId) ?? null;
+  const detailsLoan = loans.find((l) => l.id === detailsLoanId) ?? null;
   const [summary, setSummary] = useState({ totalOwed: 0, totalToReceive: 0 });
 
   const fetchLoans = async () => {
@@ -80,9 +87,19 @@ export default function LoansPage() {
   };
 
   const netPosition = summary.totalToReceive - summary.totalOwed;
+  // Next money due per loan: the next unpaid EMI, else the repayment date.
+  const nextDue = (loan: Loan) => {
+    if (loan.isEmi) {
+      const row = nextDueRow(loan);
+      return row ? { date: row.dueDate, amount: row.emi } : null;
+    }
+    return loan.repaymentDate ? { date: loan.repaymentDate, amount: Math.max(0, outstanding(loan)) } : null;
+  };
   const upcomingLoans = loans
-    .filter((l) => l.status === 'ACTIVE' && l.repaymentDate)
-    .sort((a, b) => new Date(a.repaymentDate!).getTime() - new Date(b.repaymentDate!).getTime())
+    .filter((l) => l.status !== 'PAID')
+    .map((loan) => ({ loan, due: nextDue(loan) }))
+    .filter((x): x is { loan: Loan; due: { date: string; amount: number } } => x.due !== null)
+    .sort((a, b) => new Date(a.due.date).getTime() - new Date(b.due.date).getTime())
     .slice(0, 5);
 
   return (
@@ -145,7 +162,10 @@ export default function LoansPage() {
           ) : (
             <div className="space-y-2" id="loans-list">
               {loans.map((loan) => {
-                const days = loan.repaymentDate ? daysRemaining(loan.repaymentDate) : null;
+                const due = loan.status !== 'PAID' ? nextDue(loan) : null;
+                const days = due ? daysRemaining(due.date) : null;
+                const left = Math.max(0, outstanding(loan));
+                const hasRepayments = (loan.repayments?.length ?? 0) > 0;
                 return (
                   <div key={loan.id} className="flex items-center gap-3 p-3 rounded-xl bg-[#F0F2F6] hover:bg-[#EEF1F8] transition-colors group">
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${loan.type === 'TAKEN' ? 'bg-[#C0293E]/10' : 'bg-[#1A7A4A]/10'}`}>
@@ -156,14 +176,18 @@ export default function LoansPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold text-[#0D1B3E] truncate">{loan.name}</p>
                       <p className="text-xs text-[#7B8399]">
-                        {loan.type === 'TAKEN' ? 'I owe' : 'They owe me'} ·{' '}
-                        {loan.repaymentDate && `Due ${formatDate(loan.repaymentDate)}`}
+                        {loan.type === 'TAKEN' ? 'I owe' : 'They owe me'}
+                        {loan.isEmi && due && ` · EMI ${formatINR(due.amount)}`}
+                        {due && ` · ${loan.isEmi ? 'Next' : 'Due'} ${formatDate(due.date)}`}
                       </p>
                     </div>
                     <div className="text-right mr-1">
                       <p className={`text-sm font-bold ${loan.type === 'TAKEN' ? 'text-[#C0293E]' : 'text-[#1A7A4A]'}`}>
-                        {formatINR(loan.total)}
+                        {formatINR(loan.status === 'PAID' || !hasRepayments ? loan.total : left)}
                       </p>
+                      {hasRepayments && loan.status !== 'PAID' && (
+                        <p className="text-xs text-[#7B8399]">of {formatINR(loan.total)}</p>
+                      )}
                       {days !== null && (
                         <p className={`text-xs ${days < 0 ? 'text-[#C0293E]' : days <= 7 ? 'text-amber-600' : 'text-[#7B8399]'}`}>
                           {days < 0 ? `${Math.abs(days)}d overdue` : days === 0 ? 'Due today' : `${days}d left`}
@@ -179,6 +203,24 @@ export default function LoansPage() {
                       />
                     </div>
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {loan.status !== 'PAID' && (
+                        <button
+                          onClick={() => setRepaymentLoanId(loan.id)}
+                          className="p-1.5 rounded-lg hover:bg-[#EEF1F8] text-[#7B8399] hover:text-[#1A7A4A] transition-colors"
+                          title="Record repayment"
+                          aria-label="Record repayment"
+                        >
+                          <HandCoins size={14} />
+                        </button>
+                      )}
+                      <button
+                        onClick={() => setDetailsLoanId(loan.id)}
+                        className="p-1.5 rounded-lg hover:bg-[#EEF1F8] text-[#7B8399] hover:text-[#3D7FE8] transition-colors"
+                        title={loan.isEmi ? 'Schedule and repayments' : 'Repayments'}
+                        aria-label="Loan details"
+                      >
+                        <ListOrdered size={14} />
+                      </button>
                       <button
                         onClick={() => handleEdit(loan)}
                         className="p-1.5 rounded-lg hover:bg-[#EEF1F8] text-[#7B8399] hover:text-[#3D7FE8] transition-colors"
@@ -211,13 +253,15 @@ export default function LoansPage() {
             <p className="text-sm text-[#7B8399] text-center py-4">No upcoming repayments</p>
           ) : (
             <div className="space-y-3">
-              {upcomingLoans.map((loan) => {
-                const days = daysRemaining(loan.repaymentDate!);
+              {upcomingLoans.map(({ loan, due }) => {
+                const days = daysRemaining(due.date);
                 return (
                   <div key={loan.id} className="flex items-center justify-between py-2 border-b border-[#E4E7EF] last:border-0">
                     <div>
                       <p className="text-sm font-medium text-[#0D1B3E]">{loan.name}</p>
-                      <p className="text-xs text-[#7B8399]">{formatINR(loan.total)}</p>
+                      <p className="text-xs text-[#7B8399]">
+                        {formatINR(due.amount)}{loan.isEmi ? ' EMI' : ''} · {formatDate(due.date)}
+                      </p>
                     </div>
                     <span className={`text-xs font-semibold px-2 py-1 rounded-full ${
                       days < 0 ? 'bg-[#C0293E]/10 text-[#C0293E]' :
@@ -239,6 +283,22 @@ export default function LoansPage() {
         onClose={handleCloseModal}
         onSuccess={fetchLoans}
         loan={editingLoan}
+      />
+      {repaymentLoan && (
+        <RepaymentModal
+          key={repaymentLoan.id}
+          isOpen
+          onClose={() => setRepaymentLoanId(null)}
+          onSuccess={fetchLoans}
+          loan={repaymentLoan}
+        />
+      )}
+      <LoanDetailsModal
+        isOpen={!!detailsLoan && !repaymentLoan}
+        onClose={() => setDetailsLoanId(null)}
+        onChanged={fetchLoans}
+        onRecordRepayment={(l) => setRepaymentLoanId(l.id)}
+        loan={detailsLoan}
       />
     </div>
   );
