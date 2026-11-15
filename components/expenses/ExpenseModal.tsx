@@ -58,7 +58,11 @@ export default function ExpenseModal({
     isCountedAsSpend: true,
     // '' = follow the account's ownership (business account -> business).
     scope: '' as '' | 'personal' | 'business',
+    spreadMonths: '1',
+    tdsAmount: '',
   });
+  // Split lines: one transaction across several categories (amounts must add up).
+  const [splits, setSplits] = useState<{ categoryId: string; amount: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const categories = useCategories();
@@ -103,7 +107,10 @@ export default function ExpenseModal({
         accountId: expense.accountId || 'default_bank',
         isCountedAsSpend: spendFlag,
         scope: expense.scope ?? 'personal',
+        spreadMonths: String(expense.spreadMonths ?? 1),
+        tdsAmount: expense.tdsAmount ? String(expense.tdsAmount) : '',
       });
+      setSplits((expense.splits ?? []).map((l) => ({ categoryId: l.categoryId, amount: String(l.amount) })));
       setCategoryValue(
         expense.categoryId
           ? { categoryId: expense.categoryId, subcategoryId: expense.subcategoryId ?? null }
@@ -125,7 +132,10 @@ export default function ExpenseModal({
         accountId: 'default_bank',
         isCountedAsSpend: true,
         scope: '',
+        spreadMonths: '1',
+        tdsAmount: '',
       });
+      setSplits([]);
     }
     setErrors({});
   }, [expense, isOpen]);
@@ -138,6 +148,11 @@ export default function ExpenseModal({
       if (!form.transferTo || form.transferTo === form.accountId)
         errs.transferTo = 'Pick a different account to transfer to';
     } else if (!categoryValue) errs.category = 'Category is required';
+    const lines = splits.filter((l) => l.categoryId && Number(l.amount) > 0);
+    if (!form.isTransfer && lines.length > 0) {
+      const sum = lines.reduce((t, l) => t + Number(l.amount), 0);
+      if (Math.abs(sum - Number(form.amount)) > 0.01) errs.amount = 'Split lines must add up to the amount';
+    }
     if (!form.date) errs.date = 'Date is required';
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -172,6 +187,15 @@ export default function ExpenseModal({
         isCountedAsSpend: form.isTransfer ? false : form.isCountedAsSpend,
         is_counted_as_spend: form.isTransfer ? false : form.isCountedAsSpend,
         scope: effectiveScope,
+        spreadMonths: form.isTransfer ? 1 : Number(form.spreadMonths) || 1,
+        splits: form.isTransfer
+          ? []
+          : splits
+              .filter((l) => l.categoryId && Number(l.amount) > 0)
+              .map((l) => ({ categoryId: l.categoryId, amount: Number(l.amount) })),
+        // TDS the client deducted from a business receipt (for 26AS/AIS checks).
+        tdsAmount:
+          effectiveScope === 'business' && form.isCredit && form.tdsAmount !== '' ? Number(form.tdsAmount) : undefined,
       };
 
       if (isEdit) {
@@ -333,6 +357,109 @@ export default function ExpenseModal({
             required
           />
         </div>
+
+        {!form.isTransfer && !form.isCredit && (
+          <div className="grid grid-cols-2 gap-3">
+            <Select
+              id="expense-spread"
+              label="Count in budgets over"
+              options={[
+                { value: '1', label: 'This month only' },
+                { value: '3', label: '3 months' },
+                { value: '6', label: '6 months' },
+                { value: '12', label: '12 months (yearly cost)' },
+              ]}
+              value={form.spreadMonths}
+              onChange={(e) => setForm({ ...form, spreadMonths: e.target.value })}
+            />
+            <div className="flex items-end">
+              <button
+                type="button"
+                className="text-sm font-medium text-[#3D7FE8] hover:underline pb-2"
+                onClick={() =>
+                  setSplits(
+                    splits.length
+                      ? []
+                      : [
+                          { categoryId: categoryValue?.categoryId ?? '', amount: form.amount },
+                          { categoryId: '', amount: '' },
+                        ],
+                  )
+                }
+              >
+                {splits.length ? 'Remove split' : 'Split across categories'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {splits.length > 0 && !form.isTransfer && (
+          <div className="space-y-2 rounded-xl border border-[#E4E7EF] p-3">
+            {splits.map((line, i) => (
+              <div key={i} className="flex gap-2 items-end">
+                <div className="flex-1">
+                  <Select
+                    id={`split-cat-${i}`}
+                    options={categories.parents('expense').map((c) => ({ value: c.id, label: c.name }))}
+                    value={line.categoryId}
+                    placeholder="Category"
+                    onChange={(e) => {
+                      const next = [...splits];
+                      next[i] = { ...next[i], categoryId: e.target.value };
+                      setSplits(next);
+                    }}
+                  />
+                </div>
+                <div className="w-28">
+                  <Input
+                    id={`split-amt-${i}`}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={line.amount}
+                    onChange={(e) => {
+                      const next = [...splits];
+                      next[i] = { ...next[i], amount: e.target.value };
+                      setSplits(next);
+                    }}
+                  />
+                </div>
+              </div>
+            ))}
+            <div className="flex items-center justify-between text-xs">
+              <button
+                type="button"
+                className="font-medium text-[#3D7FE8] hover:underline"
+                onClick={() => setSplits([...splits, { categoryId: '', amount: '' }])}
+              >
+                + Add line
+              </button>
+              {(() => {
+                const sum = splits.reduce((t, l) => t + (Number(l.amount) || 0), 0);
+                const left = (Number(form.amount) || 0) - sum;
+                return (
+                  <span className={Math.abs(left) < 0.01 ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}>
+                    {Math.abs(left) < 0.01 ? 'Adds up' : `${left > 0 ? 'Left' : 'Over'} by ${Math.abs(left).toFixed(2)}`}
+                  </span>
+                );
+              })()}
+            </div>
+          </div>
+        )}
+
+        {effectiveScope === 'business' && form.isCredit && !form.isTransfer && (
+          <Input
+            id="expense-tds"
+            label="TDS deducted by the client (₹, optional)"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="e.g. 10% of the invoice"
+            value={form.tdsAmount}
+            onChange={(e) => setForm({ ...form, tdsAmount: e.target.value })}
+          />
+        )}
 
         <Input
           id="expense-note"

@@ -26,6 +26,12 @@ export interface Expense {
   scope?: 'personal' | 'business';
   /** Auto-captured (SMS) and not yet confirmed. */
   needsReview?: boolean;
+  /** Category lines of a split transaction. */
+  splits?: { categoryId: string; subcategoryId?: string; amount: number }[] | null;
+  /** Budgets count this cost over this many months. */
+  spreadMonths?: number;
+  /** TDS deducted on a business receipt. */
+  tdsAmount?: number | null;
   /** Display name of the parent category when written. */
   category: string;
   /** Parent category id, e.g. `food`. */
