@@ -16,6 +16,7 @@ import {
   BarChart3,
   Scale,
   Briefcase,
+  Calculator,
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
   { href: '/business', label: 'Business', icon: Briefcase },
   { href: '/loans', label: 'Loans', icon: Landmark },
   { href: '/investments', label: 'Investments', icon: TrendingUp },
+  { href: '/tax', label: 'Tax', icon: Calculator },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
