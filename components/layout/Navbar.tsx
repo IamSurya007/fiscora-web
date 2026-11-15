@@ -2,7 +2,8 @@
 
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
-import { LogOut, Menu } from 'lucide-react';
+import { Eye, EyeOff, LogOut, Menu } from 'lucide-react';
+import { amountsHidden, HIDE_AMOUNTS_KEY } from '@/lib/formatters';
 import Button from '@/components/ui/Button';
 import { useState } from 'react';
 
@@ -65,6 +66,22 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
             {displayName}
           </span>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            // Re-render every amount with the new setting.
+            try {
+              window.localStorage.setItem(HIDE_AMOUNTS_KEY, amountsHidden() ? '0' : '1');
+            } catch {}
+            window.location.reload();
+          }}
+          className="p-1.5 rounded-lg text-[#7B8399] hover:bg-[#EEF1F8] hover:text-[#0D1B3E]"
+          aria-label="Show or hide amounts"
+          title="Show or hide amounts"
+        >
+          {typeof window !== 'undefined' && amountsHidden() ? <EyeOff size={16} /> : <Eye size={16} />}
+        </button>
 
         <div className="w-px h-5 bg-[#E4E7EF]" />
 

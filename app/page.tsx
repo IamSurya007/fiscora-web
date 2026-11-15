@@ -28,12 +28,12 @@ export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
-  const DEFAULT_FALLBACK_URL = 'https://github.com/IamSurya007/spendly/releases/latest';
+  const DEFAULT_FALLBACK_URL = 'https://github.com/IamSurya007/fiscora-mobile/releases/latest';
   const [apkDownloadUrl, setApkDownloadUrl] = useState(DEFAULT_FALLBACK_URL);
 
   // Fetch dynamic APK download URL from GitHub latest release API
   useEffect(() => {
-    fetch('https://api.github.com/repos/IamSurya007/spendly/releases/latest')
+    fetch('https://api.github.com/repos/IamSurya007/fiscora-mobile/releases/latest')
       .then((res) => res.json())
       .then((data) => {
         if (data && Array.isArray(data.assets)) {
