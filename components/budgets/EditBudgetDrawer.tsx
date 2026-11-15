@@ -12,6 +12,8 @@ import { useCategories } from '@/lib/categories';
 interface CategoryLimit {
   category: string;
   limit: string;
+  /** Carry what's left (or overspent) into the next months. */
+  rollover: boolean;
 }
 
 interface EditBudgetDrawerProps {
@@ -49,15 +51,15 @@ export default function EditBudgetDrawer({
       .get(`/budgets/${target}`)
       .then((res) => {
         if (cancelled) return;
-        const rows: { category: string; limit: number }[] = Array.isArray(res.data) ? res.data : [];
+        const rows: { category: string; limit: number; rollover?: boolean }[] = Array.isArray(res.data) ? res.data : [];
         setCategories(
           rows.length > 0
-            ? rows.map((b) => ({ category: b.category, limit: b.limit.toString() }))
-            : defaultCategories.map((c) => ({ category: c, limit: '' })),
+            ? rows.map((b) => ({ category: b.category, limit: b.limit.toString(), rollover: !!b.rollover }))
+            : defaultCategories.map((c) => ({ category: c, limit: '', rollover: false })),
         );
       })
       .catch(() => {
-        if (!cancelled) setCategories(defaultCategories.map((c) => ({ category: c, limit: '' })));
+        if (!cancelled) setCategories(defaultCategories.map((c) => ({ category: c, limit: '', rollover: false })));
       });
     return () => {
       cancelled = true;
@@ -78,6 +80,7 @@ export default function EditBudgetDrawer({
         budgets: validCategories.map((c) => ({
           category: c.category,
           limit: Number(c.limit),
+          rollover: c.rollover,
         })),
       });
       toast.success('Budgets saved!');
@@ -164,6 +167,22 @@ export default function EditBudgetDrawer({
                   placeholder="0"
                 />
               </div>
+              <label
+                className="flex flex-col items-center gap-1 mb-1 text-[10px] font-medium text-[#7B8399] cursor-pointer"
+                title="Carry what's left (or overspent) into next month"
+              >
+                {i === 0 && <span>Roll over</span>}
+                <input
+                  type="checkbox"
+                  checked={cat.rollover}
+                  onChange={(e) => {
+                    const updated = [...categories];
+                    updated[i].rollover = e.target.checked;
+                    setCategories(updated);
+                  }}
+                  className="h-4 w-4 accent-[#3D7FE8]"
+                />
+              </label>
               <button
                 onClick={() => setCategories(categories.filter((_, j) => j !== i))}
                 className="p-2 mb-0.5 rounded-lg hover:bg-[#C0293E]/10 text-[#7B8399] hover:text-[#C0293E] transition-colors"
@@ -174,7 +193,7 @@ export default function EditBudgetDrawer({
             </div>
           ))}
           <button
-            onClick={() => setCategories([...categories, { category: '', limit: '' }])}
+            onClick={() => setCategories([...categories, { category: '', limit: '', rollover: false }])}
             className="flex items-center gap-2 text-sm text-[#3D7FE8] hover:text-[#2d6fd8] transition-colors py-2"
           >
             <Plus size={15} />

@@ -11,13 +11,17 @@ interface BudgetStatus {
   categoryId?: string;
   month?: string;
   limit: number;
+  rollover?: boolean;
+  carry?: number;
+  available?: number;
   spent: number;
   remaining: number;
   status: 'OK' | 'WARNING' | 'EXCEEDED';
 }
 
 export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
-  const pct = budget.limit > 0 ? (budget.spent / budget.limit) * 100 : 0;
+  const available = budget.available ?? budget.limit;
+  const pct = available > 0 ? (budget.spent / available) * 100 : budget.spent > 0 ? 100 : 0;
   const statusVariant =
     budget.status === 'OK' ? 'ok' : budget.status === 'WARNING' ? 'warning' : 'exceeded';
   const categories = useCategories();
@@ -32,7 +36,12 @@ export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
             <p className="text-sm font-semibold text-[#0D1B3E]">{category?.name ?? budget.category}</p>
             <p className="text-xs text-[#7B8399] mt-0.5">
               Limit: {formatINR(budget.limit)}
-              {budget.month === 'all' && <span className="ml-1">· every month (set in app)</span>}
+              {budget.month === 'all' && <span className="ml-1">· every month</span>}
+              {budget.rollover && !!budget.carry && (
+                <span className="ml-1" style={{ color: budget.carry > 0 ? '#1A7A4A' : '#C0293E' }}>
+                  · {budget.carry > 0 ? '+' : '-'}{formatINR(Math.abs(budget.carry))} rolled over
+                </span>
+              )}
             </p>
           </div>
         </div>

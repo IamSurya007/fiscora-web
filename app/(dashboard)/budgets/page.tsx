@@ -8,7 +8,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Settings2, AlertCircle } from 'lucide-react';
-import { toMonthString } from '@/lib/formatters';
+import { formatINR, toMonthString } from '@/lib/formatters';
 import type { Metadata } from 'next';
 
 interface BudgetStatus {
@@ -21,9 +21,18 @@ interface BudgetStatus {
   status: 'OK' | 'WARNING' | 'EXCEEDED';
 }
 
+interface SafeToSpend {
+  fromBudgets: number;
+  perDay: number;
+  fromIncome: number;
+  daysLeft: number;
+  upcomingBills: number;
+}
+
 export default function BudgetsPage() {
   const [month, setMonth] = useState(toMonthString());
   const [budgets, setBudgets] = useState<BudgetStatus[]>([]);
+  const [safe, setSafe] = useState<SafeToSpend | null>(null);
   const [loading, setLoading] = useState(true);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -31,7 +40,8 @@ export default function BudgetsPage() {
     setLoading(true);
     try {
       const res = await api.get(`/budgets/${month}/status`);
-      setBudgets(Array.isArray(res.data) ? res.data : res.data.data || []);
+      setBudgets(Array.isArray(res.data) ? res.data : res.data.budgets || res.data.data || []);
+      setSafe(res.data?.safeToSpend ?? null);
     } catch {
       setBudgets([]);
     } finally {
@@ -86,6 +96,31 @@ export default function BudgetsPage() {
           </Button>
         </div>
       </div>
+
+      {/* Safe to spend (current month only) */}
+      {safe && safe.daysLeft > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="card p-4">
+            <p className="text-xs font-medium text-[#7B8399] uppercase tracking-wide">Safe to spend (budgets)</p>
+            <p className="text-2xl font-bold text-[#0D1B3E] mt-1">{formatINR(safe.fromBudgets)}</p>
+            <p className="text-xs text-[#7B8399] mt-1">
+              about {formatINR(safe.perDay)} a day for the next {safe.daysLeft} day{safe.daysLeft === 1 ? '' : 's'}
+            </p>
+          </div>
+          <div className="card p-4">
+            <p className="text-xs font-medium text-[#7B8399] uppercase tracking-wide">Left from income</p>
+            <p
+              className="text-2xl font-bold mt-1"
+              style={{ color: safe.fromIncome >= 0 ? '#1A7A4A' : '#C0293E' }}
+            >
+              {safe.fromIncome < 0 ? '-' : ''}{formatINR(Math.abs(safe.fromIncome))}
+            </p>
+            <p className="text-xs text-[#7B8399] mt-1">
+              income this month minus spending and {formatINR(safe.upcomingBills)} of bills still due
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Budget grid */}
       {loading ? (
