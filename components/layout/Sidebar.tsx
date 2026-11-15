@@ -14,10 +14,12 @@ import {
   CreditCard,
   CalendarClock,
   BarChart3,
+  Scale,
 } from 'lucide-react';
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/networth', label: 'Net worth', icon: Scale },
   { href: '/accounts', label: 'Accounts', icon: CreditCard },
   { href: '/expenses', label: 'Expenses', icon: Receipt },
   { href: '/bills', label: 'Bills', icon: CalendarClock },

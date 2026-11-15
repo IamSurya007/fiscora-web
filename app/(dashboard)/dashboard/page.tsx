@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import SummaryCards from '@/components/dashboard/SummaryCards';
 import RecentActivity from '@/components/dashboard/RecentActivity';
 import SyncButton from '@/components/dashboard/SyncButton';
+import NetWorthCard from '@/components/networth/NetWorthCard';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -17,6 +18,9 @@ export default function DashboardPage() {
           Overview of your financial health
         </p>
       </div>
+
+      {/* Net worth */}
+      <NetWorthCard />
 
       {/* Summary cards */}
       <SummaryCards />
