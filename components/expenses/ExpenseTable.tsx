@@ -6,14 +6,14 @@ import { formatINR, formatDate } from '@/lib/formatters';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
-import { Pencil, Trash2, AlertCircle, EyeOff } from 'lucide-react';
+import { Pencil, Trash2, AlertCircle, EyeOff, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Expense } from '@/types';
 import { useCategories } from '@/lib/categories';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 
 interface ExpenseTableProps {
-  filters: { category?: string; source?: string; month?: string };
+  filters: { category?: string; source?: string; month?: string; q?: string; needsReview?: boolean };
   onEdit: (expense: Expense) => void;
   refreshKey: number;
 }
@@ -41,7 +41,10 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
     if (cursor) params.cursor = cursor;
     if (filters.category) params.categoryId = filters.category;
     if (filters.source) params.source = filters.source;
-    if (filters.month) params.month = filters.month;
+    // A search spans all months; otherwise list the selected month.
+    if (filters.q?.trim()) params.q = filters.q.trim();
+    else if (filters.month) params.month = filters.month;
+    if (filters.needsReview) params.needsReview = 'true';
     const res = await api.get('/expenses', { params });
     const rows: Expense[] = Array.isArray(res.data) ? res.data : res.data.data || [];
     setHasMore(rows.length === limit);
@@ -73,10 +76,26 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
     }
   };
 
+  // Debounced so typing a search doesn't send a request per keystroke.
   useEffect(() => {
-    fetchExpenses();
+    const t = setTimeout(fetchExpenses, filters.q ? 300 : 0);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, refreshKey]);
+
+  const approve = async (ids: string[]) => {
+    try {
+      await Promise.all(ids.map((id) => api.patch(`/expenses/${id}`, { needsReview: false })));
+      setExpenses((prev) =>
+        filters.needsReview
+          ? prev.filter((e) => !ids.includes(e.id))
+          : prev.map((e) => (ids.includes(e.id) ? { ...e, needsReview: false } : e)),
+      );
+      toast.success(ids.length === 1 ? 'Transaction approved' : `${ids.length} transactions approved`);
+    } catch {
+      toast.error('Could not approve');
+    }
+  };
 
   const handleDelete = async (id: string) => {
     if (!confirm('Delete this expense?')) return;
@@ -172,6 +191,16 @@ export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTab
                   </td>
                   <td className="py-3 px-2 pr-0">
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      {expense.needsReview && (
+                        <button
+                          onClick={() => approve([expense.id])}
+                          className="p-1.5 rounded-lg hover:bg-[#1A7A4A]/10 text-[#7B8399] hover:text-[#1A7A4A] transition-colors"
+                          aria-label="Approve transaction"
+                          title="Looks right"
+                        >
+                          <Check size={14} />
+                        </button>
+                      )}
                       <button
                         onClick={() => onEdit(expense)}
                         className="p-1.5 rounded-lg hover:bg-[#EEF1F8] text-[#7B8399] hover:text-[#3D7FE8] transition-colors"

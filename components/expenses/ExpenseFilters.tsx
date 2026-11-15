@@ -6,8 +6,8 @@ import { useCategories } from '@/lib/categories';
 
 interface ExpenseFiltersProps {
   /** `category` holds a category or subcategory id. */
-  filters: { category: string; source: string; month: string };
-  onChange: (f: { category: string; source: string; month: string }) => void;
+  filters: { category: string; source: string; month: string; q: string; needsReview: boolean };
+  onChange: (f: { category: string; source: string; month: string; q: string; needsReview: boolean }) => void;
 }
 
 const sourceOptions = [
@@ -29,6 +29,15 @@ export default function ExpenseFilters({ filters, onChange }: ExpenseFiltersProp
 
   return (
     <div className="flex flex-wrap gap-3 items-end">
+      <div className="w-64">
+        <Input
+          id="expense-filter-search"
+          label="Search (all months)"
+          placeholder="Merchant, note, category or amount"
+          value={filters.q}
+          onChange={(e) => onChange({ ...filters, q: e.target.value })}
+        />
+      </div>
       <div className="w-52">
         <Select
           id="expense-filter-category"
@@ -54,8 +63,18 @@ export default function ExpenseFilters({ filters, onChange }: ExpenseFiltersProp
           type="month"
           value={filters.month}
           onChange={(e) => onChange({ ...filters, month: e.target.value })}
+          disabled={!!filters.q.trim()}
         />
       </div>
+      <label className="flex items-center gap-2 pb-2 text-sm font-medium text-[#0D1B3E] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={filters.needsReview}
+          onChange={(e) => onChange({ ...filters, needsReview: e.target.checked })}
+          className="h-4 w-4 accent-[#3D7FE8]"
+        />
+        To review only
+      </label>
     </div>
   );
 }

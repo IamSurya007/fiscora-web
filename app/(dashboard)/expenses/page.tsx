@@ -38,6 +38,8 @@ export default function ExpensesPage() {
     category: '',
     source: '',
     month: toMonthString(),
+    q: '',
+    needsReview: false,
   });
 
   const fetchSummary = async () => {

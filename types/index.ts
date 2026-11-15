@@ -24,6 +24,8 @@ export interface Expense {
   transferAccountId?: string | null;
   /** 'personal' (default) or 'business'. */
   scope?: 'personal' | 'business';
+  /** Auto-captured (SMS) and not yet confirmed. */
+  needsReview?: boolean;
   /** Display name of the parent category when written. */
   category: string;
   /** Parent category id, e.g. `food`. */
