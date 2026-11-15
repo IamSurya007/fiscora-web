@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import SheetsWidget from '@/components/settings/SheetsWidget';
 import FCMToggle from '@/components/settings/FCMToggle';
+import PrivacySection from '@/components/settings/PrivacySection';
 import SyncButton from '@/components/dashboard/SyncButton';
 import Button from '@/components/ui/Button';
 import { Shield, Info, Key, Copy } from 'lucide-react';
@@ -88,6 +89,9 @@ export default function SettingsPage() {
           <SyncButton />
         </div>
       </div>
+
+      {/* Privacy (DPDP rights) */}
+      <PrivacySection />
 
       {/* Developer Options: dev builds only. The ID token is a live bearer credential. */}
       {process.env.NODE_ENV !== 'production' && (
