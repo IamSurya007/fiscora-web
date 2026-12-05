@@ -30,6 +30,9 @@ export default function LandingPage() {
 
   const DEFAULT_FALLBACK_URL = 'https://github.com/IamSurya007/fiscora-mobile/releases/latest';
   const [apkDownloadUrl, setApkDownloadUrl] = useState(DEFAULT_FALLBACK_URL);
+  // Tag of the latest GitHub release (e.g. "v1.1.1+7"), shown instead of a
+  // hardcoded version so the page never advertises an old build.
+  const [latestVersion, setLatestVersion] = useState<string | null>(null);
 
   // Fetch dynamic APK download URL from GitHub latest release API
   useEffect(() => {
@@ -42,6 +45,7 @@ export default function LandingPage() {
           );
           if (apkAsset?.browser_download_url) {
             setApkDownloadUrl(apkAsset.browser_download_url);
+            if (typeof data.tag_name === 'string') setLatestVersion(data.tag_name);
           }
         }
       })
@@ -241,7 +245,11 @@ export default function LandingPage() {
             {/* Pill Banner */}
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-blue-50 border border-blue-100 mb-6 animate-fade-in">
               <Badge variant="paid" dot>Active</Badge>
-              <span className="text-xs font-semibold text-blue-700">SMS auto-capture features live in App v1.0</span>
+              <span className="text-xs font-semibold text-blue-700">
+                {latestVersion
+                  ? `Android app ${latestVersion} is out, with SMS auto-capture`
+                  : 'SMS auto-capture is live in the Android app'}
+              </span>
             </div>
 
             {/* Title */}
@@ -556,7 +564,7 @@ export default function LandingPage() {
                     </Button>
                   </a>
                   <span className="text-xs text-slate-400 text-center sm:text-left">
-                    Android 8.0+ supported
+                    {latestVersion ? `Latest: ${latestVersion} · ` : ''}Android 8.0+ supported
                   </span>
                 </div>
               </div>
