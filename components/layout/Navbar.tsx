@@ -3,9 +3,9 @@
 import { useAuth } from '@/context/AuthContext';
 import { useRouter } from 'next/navigation';
 import { Eye, EyeOff, LogOut, Menu } from 'lucide-react';
-import { amountsHidden, HIDE_AMOUNTS_KEY } from '@/lib/formatters';
+import { useHideAmounts } from '@/context/HideAmountsContext';
 import Button from '@/components/ui/Button';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 interface NavbarProps {
   onMenuClick?: () => void;
@@ -16,18 +16,10 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
   const { user, signOut } = useAuth();
   const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
-  // Read after mount so the server-rendered icon matches the first client render.
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setHidden(amountsHidden()));
-    return () => cancelAnimationFrame(id);
-  }, []);
+  const { hidden, toggle: toggleHidden } = useHideAmounts();
 
   const handleSignOut = async () => {
     setSigningOut(true);
-    // Clear session cookie
-    document.cookie = 'fiscora-session=; Max-Age=0; path=/';
-    document.cookie = 'spendly-session=; Max-Age=0; path=/';
     await signOut();
     router.push('/login');
   };
@@ -75,13 +67,8 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
 
         <button
           type="button"
-          onClick={() => {
-            // Re-render every amount with the new setting.
-            try {
-              window.localStorage.setItem(HIDE_AMOUNTS_KEY, amountsHidden() ? '0' : '1');
-            } catch {}
-            window.location.reload();
-          }}
+          onClick={toggleHidden}
+          aria-pressed={hidden}
           className="p-1.5 rounded-lg text-[#7B8399] hover:bg-[#EEF1F8] hover:text-[#0D1B3E]"
           aria-label="Show or hide amounts"
           title="Show or hide amounts"

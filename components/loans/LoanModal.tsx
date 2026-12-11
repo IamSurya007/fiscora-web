@@ -9,7 +9,7 @@ import api from '@/lib/api';
 import toast from 'react-hot-toast';
 import type { Loan } from '@/types';
 import { buildSchedule, computeEmi } from '@/lib/emi';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 
 interface LoanFormData {
   type: 'TAKEN' | 'GIVEN';
@@ -52,6 +52,7 @@ function formatDateForInput(dateStr?: string | null) {
 }
 
 export default function LoanModal({ isOpen, onClose, onSuccess, loan }: LoanModalProps) {
+  const formatINR = useFormatINR();
   const isEdit = !!loan?.id;
   const [form, setForm] = useState<LoanFormData>(emptyForm);
   const [loading, setLoading] = useState(false);

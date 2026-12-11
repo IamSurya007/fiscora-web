@@ -1,3 +1,4 @@
+import { ragBaseUrl } from './env';
 import { auth } from './firebase';
 
 export interface RagSource {
@@ -43,13 +44,6 @@ interface ServerChatMessage {
   createdAt: string;
 }
 
-function ragBaseUrl(): string {
-  const base =
-    process.env.NEXT_PUBLIC_RAG_API_URL ||
-    process.env.NEXT_PUBLIC_API_URL ||
-    'https://fiscora-api.duckdns.org';
-  return base.replace(/\/$/, '');
-}
 
 async function authHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };

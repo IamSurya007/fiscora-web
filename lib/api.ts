@@ -1,7 +1,8 @@
-import axios from 'axios';
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { apiBaseUrl } from './env';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://fiscora-api.duckdns.org',
+  baseURL: apiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
@@ -32,18 +33,42 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor: handle auth errors globally
+type RetriableConfig = InternalAxiosRequestConfig & { _authRetried?: boolean };
+
+// Response interceptor: on a 401, force-refresh the ID token and retry once.
+// Only sign out when the retry is also rejected (or no token can be obtained),
+// so a single stale token or a transient backend hiccup doesn't log the user out.
 api.interceptors.response.use(
   (response) => response,
-  async (error) => {
-    if (error.response?.status === 401 && typeof window !== 'undefined') {
-      try {
-        const { auth } = await import('./firebase');
-        await auth.signOut();
-        window.location.href = '/login';
-      } catch {
-        // ignore
+  async (error: AxiosError) => {
+    const original = error.config as RetriableConfig | undefined;
+    if (error.response?.status !== 401 || typeof window === 'undefined' || !original) {
+      return Promise.reject(error);
+    }
+
+    const { auth } = await import('./firebase');
+
+    if (!original._authRetried) {
+      original._authRetried = true;
+      const user = auth.currentUser;
+      if (user) {
+        try {
+          const token = await user.getIdToken(true);
+          original.headers.set('Authorization', `Bearer ${token}`);
+          return api.request(original);
+        } catch (refreshError) {
+          console.error('[API] Token refresh after 401 failed:', refreshError);
+        }
       }
+    }
+
+    try {
+      const { clearSessionCookie } = await import('./session');
+      clearSessionCookie();
+      await auth.signOut();
+      window.location.href = '/login';
+    } catch {
+      // ignore
     }
     return Promise.reject(error);
   }

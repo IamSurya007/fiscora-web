@@ -37,6 +37,46 @@ export default function SheetsWidget() {
     }
   };
 
+  const handleExchangeCode = async (authCode: string, state: string | null) => {
+    setConnecting(true);
+    const toastId = toast.loading('Connecting Google Sheets...');
+
+    try {
+      // The state we sent to Google must come back unchanged (blocks login CSRF).
+      const expectedState = sessionStorage.getItem('fiscora_oauth_state');
+      sessionStorage.removeItem('fiscora_oauth_state');
+      if (!state || !expectedState || state !== expectedState) {
+        throw new Error('Google sign-in could not be verified. Please try connecting again.');
+      }
+
+      const savedSheetsId = localStorage.getItem('fiscora_sheets_id');
+      if (!savedSheetsId) {
+        throw new Error('Spreadsheet ID missing from session. Please try connecting again.');
+      }
+
+      // The API exchanges the code with Google, so the client secret never
+      // reaches the browser. The redirect URI must match the authorize request.
+      await api.post('/sheets/oauth/exchange', {
+        sheetsId: savedSheetsId,
+        code: authCode,
+        redirectUri: `${window.location.origin}/settings`,
+      });
+
+      toast.success('Successfully connected Google Sheets!', { id: toastId });
+      localStorage.removeItem('fiscora_sheets_id');
+      fetchStatus();
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string | string[] } } }).response?.data?.message;
+      const errMsg =
+        (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) ||
+        (err instanceof Error ? err.message : '') ||
+        'Failed to connect Google Sheets';
+      toast.error(errMsg, { id: toastId });
+    } finally {
+      setConnecting(false);
+    }
+  };
+
   useEffect(() => {
     // 1. Load initial connection status
     fetchStatus();
@@ -53,44 +93,6 @@ export default function SheetsWidget() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  const handleExchangeCode = async (authCode: string, state: string | null) => {
-    setConnecting(true);
-    const toastId = toast.loading('Connecting Google Sheets...');
-
-    try {
-      // The state we sent to Google must come back unchanged (blocks login CSRF).
-      const expectedState = sessionStorage.getItem('fiscora_oauth_state');
-      sessionStorage.removeItem('fiscora_oauth_state');
-      if (!state || !expectedState || state !== expectedState) {
-        throw new Error('Google sign-in could not be verified. Please try connecting again.');
-      }
-
-      const savedSheetsId = localStorage.getItem('fiscora_sheets_id') || localStorage.getItem('spendly_sheets_id');
-      if (!savedSheetsId) {
-        throw new Error('Spreadsheet ID missing from session. Please try connecting again.');
-      }
-
-      // The API exchanges the code with Google, so the client secret never
-      // reaches the browser. The redirect URI must match the authorize request.
-      await api.post('/sheets/oauth/exchange', {
-        sheetsId: savedSheetsId,
-        code: authCode,
-        redirectUri: `${window.location.origin}/settings`,
-      });
-
-      toast.success('Successfully connected Google Sheets!', { id: toastId });
-      localStorage.removeItem('fiscora_sheets_id');
-      localStorage.removeItem('spendly_sheets_id');
-      fetchStatus();
-    } catch (err: any) {
-      const apiMsg = err.response?.data?.message;
-      const errMsg = (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) || err.message || 'Failed to connect Google Sheets';
-      toast.error(errMsg, { id: toastId });
-    } finally {
-      setConnecting(false);
-    }
-  };
 
   const handleConnectInitiate = (e: React.FormEvent) => {
     e.preventDefault();

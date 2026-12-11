@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import {
   ASSET_TYPES,
   LIABILITY_TYPES,
@@ -13,7 +14,12 @@ import {
   type NetWorthPoint,
 } from '@/lib/networth';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
-import NetWorthChart from '@/components/networth/NetWorthChart';
+
+const NetWorthChart = dynamic(() => import('@/components/networth/NetWorthChart'), {
+  ssr: false,
+  // Recharts is heavy; reserve the chart's height while it loads.
+  loading: () => <div style={{ height: 280 }} aria-hidden="true" />,
+});
 
 const RANGES = [
   { days: 30, label: '1M' },
@@ -142,6 +148,7 @@ export default function NetWorthPage() {
 const toneClass = { navy: 'text-[#0D1B3E]', green: 'text-[#1A7A4A]', red: 'text-[#C0293E]' } as const;
 
 function Stat({ label, value, tone }: { label: string; value: number; tone: keyof typeof toneClass }) {
+  const formatINR = useFormatINR();
   return (
     <div className="card p-5">
       <p className="text-xs text-[#7B8399] mb-1">{label}</p>
@@ -163,6 +170,7 @@ function BreakdownCard({
   lines: NetWorthLine[];
   tone: 'green' | 'red';
 }) {
+  const formatINR = useFormatINR();
   const shown = types.filter((t) => t.value !== 0);
   const bar = tone === 'green' ? 'bg-[#1A7A4A]' : 'bg-[#C0293E]';
   return (

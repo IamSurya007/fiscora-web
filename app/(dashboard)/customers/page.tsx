@@ -9,12 +9,14 @@ import PartyModal from '@/components/customers/PartyModal';
 import BusinessProfileModal from '@/components/customers/BusinessProfileModal';
 import StatusPill from '@/components/customers/StatusPill';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatINR, formatDate } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import type { InvoiceSummary, Party } from '@/lib/ledger';
 import { Plus, Users, TrendingUp, TrendingDown, AlertCircle, Building2, FileText, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 export default function CustomersPage() {
+  const formatINR = useFormatINR();
   const [parties, setParties] = useState<Party[]>([]);
   const [invoices, setInvoices] = useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = useState(true);

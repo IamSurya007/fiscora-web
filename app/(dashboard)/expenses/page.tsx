@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import { formatINR, toMonthString } from '@/lib/formatters';
+import { toMonthString } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import ExpenseTable from '@/components/expenses/ExpenseTable';
 import ExpenseModal from '@/components/expenses/ExpenseModal';
 import ExpenseFilters from '@/components/expenses/ExpenseFilters';
@@ -29,6 +30,7 @@ interface ExpenseSummary {
 }
 
 export default function ExpensesPage() {
+  const formatINR = useFormatINR();
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);

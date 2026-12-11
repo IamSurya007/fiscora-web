@@ -6,12 +6,14 @@ import InvestmentModal from '@/components/investments/InvestmentModal';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatINR, formatDate, daysRemaining } from '@/lib/formatters';
+import { formatDate, daysRemaining } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { Plus, TrendingUp, PiggyBank, Target, AlertCircle, Clock, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Investment } from '@/types';
 
 export default function InvestmentsPage() {
+  const formatINR = useFormatINR();
   const [investments, setInvestments] = useState<Investment[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);

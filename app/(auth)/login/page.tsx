@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   signInWithPopup,
@@ -12,9 +12,12 @@ import { Wallet, Eye, EyeOff, TrendingUp, PieChart, BarChart3 } from 'lucide-rea
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import toast from 'react-hot-toast';
+import { safeRedirectPath } from '@/lib/redirect';
+import { useAuth } from '@/context/AuthContext';
 
 export default function LoginPage() {
   const router = useRouter();
+  const { user } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,16 +26,18 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const afterAuth = () => {
-    document.cookie = 'fiscora-session=1; path=/; max-age=3600; SameSite=Lax';
-    router.replace('/dashboard');
-  };
+  // Once signed in (AuthContext has set the session cookie by then), go back
+  // to where proxy.ts sent us from. Only same-origin relative paths are honoured.
+  useEffect(() => {
+    if (!user) return;
+    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    router.replace(safeRedirectPath(redirect));
+  }, [user, router]);
 
   const handleGoogle = async () => {
     setGoogleLoading(true);
     try {
       await signInWithPopup(auth, googleProvider);
-      afterAuth();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Google sign-in failed';
       toast.error(message);
@@ -51,7 +56,6 @@ export default function LoginPage() {
       } else {
         await signInWithEmailAndPassword(auth, email, password);
       }
-      afterAuth();
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'Authentication failed';
       toast.error(message.replace('Firebase: ', '').replace(/ \(auth\/.*\)\.?/, ''));

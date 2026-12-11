@@ -65,8 +65,6 @@ export default function PrivacySection() {
     try {
       await api.delete('/users/me');
       toast.success('Your account has been deleted');
-      document.cookie = 'fiscora-session=; Max-Age=0; path=/';
-      document.cookie = 'spendly-session=; Max-Age=0; path=/';
       await signOut();
       router.push('/login');
     } catch {

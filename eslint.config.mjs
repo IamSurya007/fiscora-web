@@ -5,6 +5,14 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    rules: {
+      // Pages load data with fetch-in-useEffect (setLoading(true) on mount),
+      // which this React Compiler rule flags. Kept as a warning until the
+      // planned data-fetching refactor (TanStack Query) replaces that pattern.
+      "react-hooks/set-state-in-effect": "warn",
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
