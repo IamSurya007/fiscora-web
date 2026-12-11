@@ -17,7 +17,7 @@ export default function PhonePreview() {
     <div
       role="img"
       aria-label="The Fiscora Android review inbox, shown with sample transactions"
-      className="w-[230px] rounded-[2.2rem] p-2 bg-[#18181B] border border-white/15 shadow-[0_30px_80px_-10px_rgba(0,0,0,0.6)] select-none"
+      className="w-[230px] rounded-[2.2rem] p-2 bg-[#0D1B3E] border border-[#0D1B3E] shadow-[0_30px_70px_-15px_rgba(13,27,62,0.5)] select-none"
     >
       <div className="rounded-[1.8rem] overflow-hidden bg-[#ECEEF4] text-left">
         {/* Status bar */}
