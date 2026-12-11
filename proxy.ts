@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { safeRedirectPath } from './lib/redirect';
 
 // Routes that require authentication
 const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/bills', '/review', '/networth', '/business', '/tax', '/customers', '/settings', '/orbit-demo'];
@@ -19,12 +20,13 @@ export function proxy(request: NextRequest) {
 
   if (isProtected && !sessionCookie) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set('redirect', pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
   if (isAuthRoute && sessionCookie) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const target = safeRedirectPath(request.nextUrl.searchParams.get('redirect'));
+    return NextResponse.redirect(new URL(target, request.url));
   }
 
   return NextResponse.next();

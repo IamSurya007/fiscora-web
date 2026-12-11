@@ -12,6 +12,7 @@ import { Wallet, Eye, EyeOff, TrendingUp, PieChart, BarChart3 } from 'lucide-rea
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import toast from 'react-hot-toast';
+import { safeRedirectPath } from '@/lib/redirect';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -25,7 +26,10 @@ export default function LoginPage() {
 
   const afterAuth = () => {
     document.cookie = 'fiscora-session=1; path=/; max-age=3600; SameSite=Lax';
-    router.replace('/dashboard');
+    // proxy.ts sends signed-out visitors here with ?redirect=<path>; only
+    // same-origin relative paths are honoured.
+    const redirect = new URLSearchParams(window.location.search).get('redirect');
+    router.replace(safeRedirectPath(redirect));
   };
 
   const handleGoogle = async () => {
