@@ -97,6 +97,26 @@
   .animate-slide-in-right { animation: slideInRight 0.3s ease-out; }
   .animate-pulse-soft { animation: pulse-soft 1.5s ease-in-out infinite; }
 
+  /* Landing page */
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+  }
+
+  .animate-float { animation: float 6s ease-in-out infinite; }
+
+  .landing-grid {
+    background-image:
+      linear-gradient(rgba(13, 27, 62, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(13, 27, 62, 0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float { animation: none; }
+  }
+
   /* Card styles */
   .card {
     background-color: var(--color-card);

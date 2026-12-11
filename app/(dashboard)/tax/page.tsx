@@ -5,7 +5,8 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { Download, AlertTriangle } from 'lucide-react';
 import api from '@/lib/api';
-import { formatINR, formatDate } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { fyOf, previousFy, type TaxProfile, type TaxSummary, type TaxMeter, type AdvanceTaxDate } from '@/lib/tax';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 
@@ -16,6 +17,7 @@ const REGIMES: { value: TaxProfile['regime']; label: string }[] = [
 ];
 
 export default function TaxPage() {
+  const formatINR = useFormatINR();
   const currentFy = fyOf();
   const [fy, setFy] = useState(currentFy);
   const [summary, setSummary] = useState<TaxSummary | null>(null);
@@ -288,6 +290,7 @@ const levelBar = { ok: 'bg-[#1A7A4A]', warning: 'bg-[#E6A100]', exceeded: 'bg-[#
 const levelText = { ok: 'text-[#7B8399]', warning: 'text-[#B26A00]', exceeded: 'text-[#C0293E]' } as const;
 
 function MeterRow({ meter: m }: { meter: TaxMeter }) {
+  const formatINR = useFormatINR();
   return (
     <div>
       <div className="flex justify-between text-xs mb-1 gap-3">
@@ -305,6 +308,7 @@ function MeterRow({ meter: m }: { meter: TaxMeter }) {
 }
 
 function AdvanceTaxCard({ s }: { s: TaxSummary }) {
+  const formatINR = useFormatINR();
   const a = s.advanceTax;
   const today = new Date().toISOString().substring(0, 10);
   const timeline = (dates: AdvanceTaxDate[], active: boolean) => (

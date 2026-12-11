@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import AccountModal from '@/components/accounts/AccountModal';
 import Button from '@/components/ui/Button';
 import { SkeletonCard } from '@/components/ui/Skeleton';
@@ -29,6 +29,7 @@ function argbToHex(argb?: number): string {
 }
 
 export default function AccountsPage() {
+  const formatINR = useFormatINR();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);

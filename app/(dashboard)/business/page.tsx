@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import Input from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatINR, toMonthString } from '@/lib/formatters';
+import { toMonthString } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 
 interface BusinessPnl {
   from: string;
@@ -27,7 +28,7 @@ function financialYear(month: string): { from: string; to: string; label: string
   return { from: `${start}-04`, to: `${start + 1}-03`, label: `FY ${start}-${String(start + 1).slice(2)}` };
 }
 
-function signedINR(n: number) {
+function signedINR(n: number, formatINR: (amount: number) => string) {
   return `${n < 0 ? '-' : ''}${formatINR(Math.abs(n))}`;
 }
 
@@ -58,6 +59,7 @@ function Row({
 
 /** Business profit and loss: business-scope revenue and expenses, owner draws and what the business owes you. */
 export default function BusinessPage() {
+  const formatINR = useFormatINR();
   const [month, setMonth] = useState(toMonthString());
   const [view, setView] = useState<View>('month');
   const [data, setData] = useState<BusinessPnl | null>(null);
@@ -140,7 +142,7 @@ export default function BusinessPage() {
                 <Row label="Total expenses" value={formatINR(data.expenses)} strong tone="#C0293E" />
                 <Row
                   label="Net profit"
-                  value={signedINR(data.netProfit)}
+                  value={signedINR(data.netProfit, formatINR)}
                   strong
                   tone={data.netProfit >= 0 ? '#1A7A4A' : '#C0293E'}
                 />
@@ -190,7 +192,7 @@ export default function BusinessPage() {
                           className="py-1.5 text-right"
                           style={{ color: m.netProfit >= 0 ? '#1A7A4A' : '#C0293E' }}
                         >
-                          {signedINR(m.netProfit)}
+                          {signedINR(m.netProfit, formatINR)}
                         </td>
                       </tr>
                     ))}

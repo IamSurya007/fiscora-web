@@ -9,22 +9,16 @@ const inrFormatter = new Intl.NumberFormat('en-IN', {
 });
 
 /**
- * "Hide amounts" privacy mode (for screen sharing or using the app in public).
- * A per-browser preference; every amount on screen goes through formatINR.
+ * "Hide amounts" privacy mode. The preference lives in localStorage under this
+ * key and is exposed to components by HideAmountsProvider / useFormatINR()
+ * (context/HideAmountsContext.tsx), so toggling it re-renders every amount.
  */
 export const HIDE_AMOUNTS_KEY = 'fiscora.hideAmounts';
+export const HIDDEN_AMOUNT = '₹ ••••';
 
-export function amountsHidden(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(HIDE_AMOUNTS_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function formatINR(amount: number): string {
-  if (amountsHidden()) return '₹ ••••';
+/** Pure INR formatter. Components should use useFormatINR() so hiding works. */
+export function formatINR(amount: number, options: { hidden?: boolean } = {}): string {
+  if (options.hidden) return HIDDEN_AMOUNT;
   return inrFormatter.format(amount);
 }
 

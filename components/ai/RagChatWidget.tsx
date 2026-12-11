@@ -9,7 +9,6 @@ import {
   Trash2,
   BookOpen,
   CheckCircle2,
-  AlertCircle,
   RefreshCw,
   ChevronDown,
   Info,
@@ -76,6 +75,16 @@ const QUICK_PROMPTS = [
   'What is the difference between debt snowball and avalanche?',
   'How do high-yield savings accounts work?'
 ];
+
+// Event-handler helpers kept outside the component so React Compiler's purity
+// check does not mistake them for render-time calls.
+function newMessageId(prefix: string): string {
+  return `${prefix}-${Date.now()}`;
+}
+
+function now(): Date {
+  return new Date();
+}
 
 export default function RagChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -188,10 +197,10 @@ export default function RagChatWidget() {
     if (!query || loading) return;
 
     const userMessage: RagChatMessage = {
-      id: `user-${Date.now()}`,
+      id: newMessageId('user'),
       sender: 'user',
       text: query,
-      timestamp: new Date(),
+      timestamp: now(),
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -207,22 +216,22 @@ export default function RagChatWidget() {
       }
 
       const aiMessage: RagChatMessage = {
-        id: `ai-${Date.now()}`,
+        id: newMessageId('ai'),
         sender: 'ai',
         text: data.answer || "I couldn't retrieve a specific answer for your query.",
         sources: data.sources || [],
         grounded: data.grounded ?? true,
-        timestamp: new Date(),
+        timestamp: now(),
       };
 
       setMessages((prev) => [...prev, aiMessage]);
     } catch (err) {
       console.error('[Fiscora AI] Error during RAG query:', err);
       const failure: RagChatMessage = {
-        id: `err-${Date.now()}`,
+        id: newMessageId('err'),
         sender: 'ai',
         text: errorMessage(err, 'Unable to connect to Fiscora AI service. Please make sure the service is running and try again.'),
-        timestamp: new Date(),
+        timestamp: now(),
         error: true,
       };
       setMessages((prev) => [...prev, failure]);

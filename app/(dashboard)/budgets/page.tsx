@@ -8,7 +8,8 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Settings2, AlertCircle } from 'lucide-react';
-import { formatINR, toMonthString } from '@/lib/formatters';
+import { toMonthString } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import type { Metadata } from 'next';
 
 interface BudgetStatus {
@@ -30,6 +31,7 @@ interface SafeToSpend {
 }
 
 export default function BudgetsPage() {
+  const formatINR = useFormatINR();
   const [month, setMonth] = useState(toMonthString());
   const [budgets, setBudgets] = useState<BudgetStatus[]>([]);
   const [safe, setSafe] = useState<SafeToSpend | null>(null);

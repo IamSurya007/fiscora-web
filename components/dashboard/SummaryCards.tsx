@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 import { Receipt, Landmark, TrendingUp, TrendingDown } from 'lucide-react';
 
@@ -32,6 +32,7 @@ interface CardData {
 }
 
 export default function SummaryCards() {
+  const formatINR = useFormatINR();
   const [expenseSummary, setExpenseSummary] = useState<ExpenseSummary | null>(null);
   const [loanSummary, setLoanSummary] = useState<LoanSummary | null>(null);
   const [investmentSummary, setInvestmentSummary] = useState<InvestmentSummary | null>(null);

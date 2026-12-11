@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+import { safeRedirectPath } from './lib/redirect';
+import { SESSION_COOKIE } from './lib/session';
 
 // Routes that require authentication
 const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/bills', '/review', '/networth', '/business', '/tax', '/customers', '/settings', '/orbit-demo'];
@@ -10,7 +12,7 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Check for session cookie set by the client after Firebase sign-in
-  const sessionCookie = request.cookies.get('fiscora-session')?.value || request.cookies.get('spendly-session')?.value;
+  const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
 
   const isProtected = protectedPaths.some(
     (p) => pathname === p || pathname.startsWith(p + '/')
@@ -19,12 +21,13 @@ export function proxy(request: NextRequest) {
 
   if (isProtected && !sessionCookie) {
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('redirect', pathname);
+    loginUrl.searchParams.set('redirect', pathname + request.nextUrl.search);
     return NextResponse.redirect(loginUrl);
   }
 
   if (isAuthRoute && sessionCookie) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    const target = safeRedirectPath(request.nextUrl.searchParams.get('redirect'));
+    return NextResponse.redirect(new URL(target, request.url));
   }
 
   return NextResponse.next();

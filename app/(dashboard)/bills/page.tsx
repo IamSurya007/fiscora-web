@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatINR, formatDate, daysRemaining } from '@/lib/formatters';
+import { formatDate, daysRemaining } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { CalendarClock, CreditCard, Landmark, RefreshCw } from 'lucide-react';
 
 interface UpcomingBill {
@@ -23,6 +24,7 @@ const kindLabel = { recurring: 'Recurring', card: 'Card bill', loan: 'Loan due' 
  * and loan due dates.
  */
 export default function BillsPage() {
+  const formatINR = useFormatINR();
   const [bills, setBills] = useState<UpcomingBill[] | null>(null);
   const [error, setError] = useState(false);
 

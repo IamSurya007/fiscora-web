@@ -7,7 +7,7 @@ import Select from '@/components/ui/Select';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { nextDueRow, outstanding } from '@/lib/emi';
 import type { Account, Loan } from '@/types';
 
@@ -31,6 +31,7 @@ function today() {
 }
 
 export default function RepaymentModal({ isOpen, onClose, onSuccess, loan }: RepaymentModalProps) {
+  const formatINR = useFormatINR();
   // Mount with key={loan.id} so the form starts fresh for each loan.
   const left = loan ? Math.max(0, outstanding(loan)) : 0;
   const [amount, setAmount] = useState(() => {
