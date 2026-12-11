@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { safeRedirectPath } from './lib/redirect';
+import { SESSION_COOKIE } from './lib/session';
 
 // Routes that require authentication
 const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/bills', '/review', '/networth', '/business', '/tax', '/customers', '/settings', '/orbit-demo'];
@@ -11,7 +12,7 @@ export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Check for session cookie set by the client after Firebase sign-in
-  const sessionCookie = request.cookies.get('fiscora-session')?.value || request.cookies.get('spendly-session')?.value;
+  const sessionCookie = request.cookies.get(SESSION_COOKIE)?.value;
 
   const isProtected = protectedPaths.some(
     (p) => pathname === p || pathname.startsWith(p + '/')

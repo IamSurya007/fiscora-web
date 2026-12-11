@@ -66,7 +66,7 @@ export default function SheetsWidget() {
         throw new Error('Google sign-in could not be verified. Please try connecting again.');
       }
 
-      const savedSheetsId = localStorage.getItem('fiscora_sheets_id') || localStorage.getItem('spendly_sheets_id');
+      const savedSheetsId = localStorage.getItem('fiscora_sheets_id');
       if (!savedSheetsId) {
         throw new Error('Spreadsheet ID missing from session. Please try connecting again.');
       }
@@ -81,7 +81,6 @@ export default function SheetsWidget() {
 
       toast.success('Successfully connected Google Sheets!', { id: toastId });
       localStorage.removeItem('fiscora_sheets_id');
-      localStorage.removeItem('spendly_sheets_id');
       fetchStatus();
     } catch (err: any) {
       const apiMsg = err.response?.data?.message;

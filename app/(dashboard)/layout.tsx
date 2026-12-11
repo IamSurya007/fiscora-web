@@ -18,16 +18,8 @@ export default function DashboardLayout({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) {
-      // Clear the session cookie to prevent infinite redirect loops by the proxy
-      document.cookie = 'fiscora-session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-      document.cookie = 'spendly-session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-      router.replace('/login');
-    }
-    if (user) {
-      // Set session cookie so proxy knows user is authenticated
-      document.cookie = 'fiscora-session=1; path=/; max-age=3600; SameSite=Lax';
-    }
+    // AuthContext keeps the proxy's session cookie in step with the user.
+    if (!loading && !user) router.replace('/login');
   }, [user, loading, router]);
 
   if (loading) {

@@ -15,6 +15,7 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import api from '@/lib/api';
+import { clearSessionCookie, setSessionCookie } from '@/lib/session';
 
 interface AuthContextValue {
   user: User | null;
@@ -51,18 +52,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+      // Update the proxy's session cookie before publishing the user, so any
+      // navigation triggered by the new state already carries it.
+      if (firebaseUser) setSessionCookie();
+      else clearSessionCookie();
+
       setUser(firebaseUser);
       setLoading(false);
 
       if (firebaseUser) {
-        // Sync session cookie immediately so proxy knows user is authenticated
-        document.cookie = 'fiscora-session=1; path=/; max-age=3600; SameSite=Lax';
         // Sync profile after every fresh sign-in
         await syncUserToBackend(firebaseUser);
-      } else {
-        // Clear cookie if user logs out or session expires
-        document.cookie = 'fiscora-session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
-        document.cookie = 'spendly-session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
       }
     });
 
@@ -70,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [syncUserToBackend]);
 
   const signOut = useCallback(async () => {
+    clearSessionCookie();
     await firebaseSignOut(auth);
     setUser(null);
   }, []);

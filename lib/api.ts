@@ -62,6 +62,8 @@ api.interceptors.response.use(
     }
 
     try {
+      const { clearSessionCookie } = await import('./session');
+      clearSessionCookie();
       await auth.signOut();
       window.location.href = '/login';
     } catch {
