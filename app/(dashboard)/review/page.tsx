@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import api from '@/lib/api';
 import Input from '@/components/ui/Input';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { formatINR, formatDate, toMonthString } from '@/lib/formatters';
+import { formatDate, toMonthString } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 
 interface CategoryChange {
@@ -47,6 +48,7 @@ function Change({ pct, goodWhenDown }: { pct: number | null; goodWhenDown?: bool
 
 /** Month in review: totals against last month, what moved, and the biggest purchases. */
 export default function ReviewPage() {
+  const formatINR = useFormatINR();
   const [month, setMonth] = useState(toMonthString());
   const [data, setData] = useState<MonthReview | null>(null);
   const [error, setError] = useState(false);

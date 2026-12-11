@@ -7,7 +7,8 @@ import api from '@/lib/api';
 import Button from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import StatusPill from '@/components/customers/StatusPill';
-import { formatINR, formatDate } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { apiError, STATE_CODES, type InvoiceDetail, type InvoiceStatus } from '@/lib/ledger';
 import { ArrowLeft, Printer, CheckCircle2, Trash2, Undo2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -23,6 +24,7 @@ const printCss = `
 }`;
 
 export default function InvoicePage() {
+  const formatINR = useFormatINR();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [inv, setInv] = useState<InvoiceDetail | null>(null);

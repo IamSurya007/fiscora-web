@@ -5,7 +5,7 @@ import api from '@/lib/api';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import {
   apiError,
   computeInvoiceTotals,
@@ -39,6 +39,7 @@ export default function InvoiceModal({
   onClose: () => void;
   onCreated: (invoiceId: string) => void;
 }) {
+  const formatINR = useFormatINR();
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const [rows, setRows] = useState<Row[]>([emptyRow()]);
   const [date, setDate] = useState(todayIso());

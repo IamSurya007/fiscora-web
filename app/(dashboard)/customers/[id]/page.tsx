@@ -11,7 +11,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import PartyModal from '@/components/customers/PartyModal';
 import InvoiceModal from '@/components/customers/InvoiceModal';
 import StatusPill from '@/components/customers/StatusPill';
-import { formatINR, formatDate } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { apiError, todayIso, type EntryDirection, type InvoiceSummary, type LedgerEntry, type Party } from '@/lib/ledger';
 import { ArrowLeft, MessageCircle, Pencil, Trash2, Plus, Minus, FileText, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -19,6 +20,7 @@ import toast from 'react-hot-toast';
 type PartyDetail = Party & { entries: LedgerEntry[] };
 
 export default function CustomerDetailPage() {
+  const formatINR = useFormatINR();
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [party, setParty] = useState<PartyDetail | null>(null);

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import ProgressBar from '@/components/ui/ProgressBar';
 import Badge from '@/components/ui/Badge';
 import CategoryIcon from '@/components/categories/CategoryIcon';
@@ -20,6 +20,7 @@ interface BudgetStatus {
 }
 
 export default function BudgetCard({ budget }: { budget: BudgetStatus }) {
+  const formatINR = useFormatINR();
   const available = budget.available ?? budget.limit;
   const pct = available > 0 ? (budget.spent / available) * 100 : budget.spent > 0 ? 100 : 0;
   const statusVariant =

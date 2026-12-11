@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import api from '@/lib/api';
-import { formatINR, formatDate } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import Badge from '@/components/ui/Badge';
 import Button from '@/components/ui/Button';
@@ -27,6 +28,7 @@ const methodColors: Record<string, 'default' | 'paid' | 'ok'> = {
 };
 
 export default function ExpenseTable({ filters, onEdit, refreshKey }: ExpenseTableProps) {
+  const formatINR = useFormatINR();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);

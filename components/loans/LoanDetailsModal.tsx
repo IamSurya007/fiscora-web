@@ -6,7 +6,8 @@ import ProgressBar from '@/components/ui/ProgressBar';
 import Button from '@/components/ui/Button';
 import api from '@/lib/api';
 import toast from 'react-hot-toast';
-import { formatDate, formatINR } from '@/lib/formatters';
+import { formatDate } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { nextDueRow, outstanding, scheduleForLoan, totalPayable, totalRepaid } from '@/lib/emi';
 import { Trash2 } from 'lucide-react';
 import type { Loan } from '@/types';
@@ -20,6 +21,7 @@ interface LoanDetailsModalProps {
 }
 
 export default function LoanDetailsModal({ isOpen, onClose, onChanged, onRecordRepayment, loan }: LoanDetailsModalProps) {
+  const formatINR = useFormatINR();
   const [removingId, setRemovingId] = useState<string | null>(null);
   if (!loan) return null;
 

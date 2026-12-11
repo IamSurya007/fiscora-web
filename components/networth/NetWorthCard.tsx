@@ -5,7 +5,7 @@ import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { Scale, ChevronRight } from 'lucide-react';
 import api from '@/lib/api';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { shortDate, type NetWorth, type NetWorthPoint } from '@/lib/networth';
 import { SkeletonCard } from '@/components/ui/Skeleton';
 
@@ -16,6 +16,7 @@ const NetWorthChart = dynamic(() => import('./NetWorthChart'), {
 });
 
 export default function NetWorthCard() {
+  const formatINR = useFormatINR();
   const [current, setCurrent] = useState<NetWorth | null>(null);
   const [history, setHistory] = useState<NetWorthPoint[]>([]);
   const [loading, setLoading] = useState(true);

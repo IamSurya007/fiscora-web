@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { daysRemaining, formatINR, formatRelative, toMonthString } from '../formatters';
+import { daysRemaining, formatINR, formatRelative, HIDDEN_AMOUNT, toMonthString } from '../formatters';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -11,6 +11,11 @@ describe('formatINR', () => {
     expect(formatINR(1234.5)).toBe('₹1,234.5');
     expect(formatINR(0.456)).toBe('₹0.46');
     expect(formatINR(-2500)).toBe('-₹2,500');
+  });
+
+  it('masks the amount when hidden', () => {
+    expect(formatINR(1234, { hidden: true })).toBe(HIDDEN_AMOUNT);
+    expect(formatINR(1234, { hidden: false })).toBe('₹1,234');
   });
 });
 

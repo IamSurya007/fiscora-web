@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatINR } from '@/lib/formatters';
+import { useFormatINR, useHideAmounts } from '@/context/HideAmountsContext';
 import { shortDate, type NetWorthPoint } from '@/lib/networth';
 
 interface Props {
@@ -29,6 +29,8 @@ const compactINR = (v: number) => {
 };
 
 export default function NetWorthChart({ points, height = 280, compact = false }: Props) {
+  const formatINR = useFormatINR();
+  const { hidden } = useHideAmounts();
   if (points.length < 2) return null;
   const up = points[points.length - 1].netWorth >= points[0].netWorth;
   const color = up ? '#1A7A4A' : '#C0293E';
@@ -57,7 +59,7 @@ export default function NetWorthChart({ points, height = 280, compact = false }:
           )}
           {!compact && (
             <YAxis
-              tickFormatter={compactINR}
+              tickFormatter={hidden ? () => '••••' : compactINR}
               tick={{ fontSize: 11, fill: '#7B8399' }}
               tickLine={false}
               axisLine={false}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { HideAmountsProvider } from '@/context/HideAmountsContext';
 import { Toaster } from 'react-hot-toast';
 
 const inter = Inter({
@@ -29,7 +30,7 @@ export default function RootLayout({
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
         <AuthProvider>
-          {children}
+          <HideAmountsProvider>{children}</HideAmountsProvider>
           <Toaster
             position="top-right"
             toastOptions={{

@@ -10,7 +10,8 @@ import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import Select from '@/components/ui/Select';
-import { formatINR, formatDate, daysRemaining } from '@/lib/formatters';
+import { formatDate, daysRemaining } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { Plus, Landmark, TrendingUp, TrendingDown, AlertCircle, Pencil, Trash2, HandCoins, ListOrdered } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Loan } from '@/types';
@@ -23,6 +24,7 @@ const statusOptions = [
 ];
 
 export default function LoansPage() {
+  const formatINR = useFormatINR();
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);

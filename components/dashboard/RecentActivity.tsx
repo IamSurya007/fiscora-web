@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import api from '@/lib/api';
-import { formatINR, formatRelative } from '@/lib/formatters';
+import { formatRelative } from '@/lib/formatters';
+import { useFormatINR } from '@/context/HideAmountsContext';
 import { Skeleton } from '@/components/ui/Skeleton';
 import Badge from '@/components/ui/Badge';
 import { Receipt, Landmark, ArrowRight } from 'lucide-react';
@@ -24,6 +25,7 @@ function currentMonth() {
 }
 
 export default function RecentActivity() {
+  const formatINR = useFormatINR();
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
 
