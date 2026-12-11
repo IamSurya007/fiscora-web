@@ -25,6 +25,9 @@ export function useOrbitCompanion(overrideUrl?: string) {
   const reconnectTimerRef = useRef<NodeJS.Timeout | null>(null);
   const backoffDelayRef = useRef<number>(1000); // Initial backoff 1s
   const isManuallyClosedRef = useRef<boolean>(false);
+  // Reconnect timers call the latest connect() through a ref, since a
+  // useCallback cannot reference itself before it is declared.
+  const connectRef = useRef<() => void>(() => {});
 
   const addLog = useCallback((type: OrbitLogMessage['type'], text: string, payload?: Record<string, unknown>) => {
     const newLog: OrbitLogMessage = {
@@ -83,7 +86,7 @@ export function useOrbitCompanion(overrideUrl?: string) {
           addLog('system', `Connection lost. Retrying in ${(delay / 1000).toFixed(1)}s...`);
           
           reconnectTimerRef.current = setTimeout(() => {
-            connect();
+            connectRef.current();
           }, delay);
 
           backoffDelayRef.current = Math.min(delay * 1.5, 10000);
@@ -99,11 +102,15 @@ export function useOrbitCompanion(overrideUrl?: string) {
       
       const delay = backoffDelayRef.current;
       reconnectTimerRef.current = setTimeout(() => {
-        connect();
+        connectRef.current();
       }, delay);
       backoffDelayRef.current = Math.min(delay * 1.5, 10000);
     }
   }, [wsUrl, addLog]);
+
+  useEffect(() => {
+    connectRef.current = connect;
+  }, [connect]);
 
   const disconnect = useCallback(() => {
     isManuallyClosedRef.current = true;

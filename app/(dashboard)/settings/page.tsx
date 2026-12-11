@@ -109,7 +109,7 @@ export default function SettingsPage() {
                 <p className="text-sm font-semibold text-[#0D1B3E]">Firebase ID Token</p>
                 <p className="text-xs text-[#7B8399] mt-1 leading-relaxed">
                   Copy your active Firebase ID Token to test API endpoints in Postman, Swagger, or curl.
-                  The token is also logged to your browser's developer console.
+                  The token is also logged to your browser&apos;s developer console.
                 </p>
               </div>
             </div>

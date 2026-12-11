@@ -37,23 +37,6 @@ export default function SheetsWidget() {
     }
   };
 
-  useEffect(() => {
-    // 1. Load initial connection status
-    fetchStatus();
-
-    // 2. Check for Google OAuth callback parameters
-    const searchParams = new URLSearchParams(window.location.search);
-    const code = searchParams.get('code');
-    const state = searchParams.get('state');
-
-    if (code) {
-      // Clear the code from the URL at once so a remount can't exchange it twice.
-      window.history.replaceState({}, document.title, window.location.pathname);
-      handleExchangeCode(code, state);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   const handleExchangeCode = async (authCode: string, state: string | null) => {
     setConnecting(true);
     const toastId = toast.loading('Connecting Google Sheets...');
@@ -82,14 +65,34 @@ export default function SheetsWidget() {
       toast.success('Successfully connected Google Sheets!', { id: toastId });
       localStorage.removeItem('fiscora_sheets_id');
       fetchStatus();
-    } catch (err: any) {
-      const apiMsg = err.response?.data?.message;
-      const errMsg = (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) || err.message || 'Failed to connect Google Sheets';
+    } catch (err: unknown) {
+      const apiMsg = (err as { response?: { data?: { message?: string | string[] } } }).response?.data?.message;
+      const errMsg =
+        (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) ||
+        (err instanceof Error ? err.message : '') ||
+        'Failed to connect Google Sheets';
       toast.error(errMsg, { id: toastId });
     } finally {
       setConnecting(false);
     }
   };
+
+  useEffect(() => {
+    // 1. Load initial connection status
+    fetchStatus();
+
+    // 2. Check for Google OAuth callback parameters
+    const searchParams = new URLSearchParams(window.location.search);
+    const code = searchParams.get('code');
+    const state = searchParams.get('state');
+
+    if (code) {
+      // Clear the code from the URL at once so a remount can't exchange it twice.
+      window.history.replaceState({}, document.title, window.location.pathname);
+      handleExchangeCode(code, state);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleConnectInitiate = (e: React.FormEvent) => {
     e.preventDefault();
