@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import api from '@/lib/api';
@@ -13,7 +14,12 @@ import {
   type NetWorthPoint,
 } from '@/lib/networth';
 import { Skeleton, SkeletonCard } from '@/components/ui/Skeleton';
-import NetWorthChart from '@/components/networth/NetWorthChart';
+
+const NetWorthChart = dynamic(() => import('@/components/networth/NetWorthChart'), {
+  ssr: false,
+  // Recharts is heavy; reserve the chart's height while it loads.
+  loading: () => <div style={{ height: 280 }} aria-hidden="true" />,
+});
 
 const RANGES = [
   { days: 30, label: '1M' },

@@ -5,7 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
-import RagChatWidget from '@/components/ai/RagChatWidget';
+import dynamic from 'next/dynamic';
+
+// The floating AI advisor (and its markdown renderer) isn't needed for first paint.
+const RagChatWidget = dynamic(() => import('@/components/ai/RagChatWidget'), { ssr: false });
 import { X } from 'lucide-react';
 
 export default function DashboardLayout({

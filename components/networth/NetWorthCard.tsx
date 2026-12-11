@@ -2,12 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Scale, ChevronRight } from 'lucide-react';
 import api from '@/lib/api';
 import { formatINR } from '@/lib/formatters';
 import { shortDate, type NetWorth, type NetWorthPoint } from '@/lib/networth';
 import { SkeletonCard } from '@/components/ui/Skeleton';
-import NetWorthChart from './NetWorthChart';
+
+const NetWorthChart = dynamic(() => import('./NetWorthChart'), {
+  ssr: false,
+  // Recharts is heavy; reserve the chart's height while it loads.
+  loading: () => <div style={{ height: 56 }} aria-hidden="true" />,
+});
 
 export default function NetWorthCard() {
   const [current, setCurrent] = useState<NetWorth | null>(null);
