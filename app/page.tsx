@@ -35,31 +35,36 @@ const FEATURES = [
     title: 'Capture, then review',
     desc: 'Bank SMS and UPI app notifications become transactions on their own. They wait in a review inbox until you swipe to keep or delete them.',
     span: 'lg:col-span-2',
-    accent: 'from-[#3D7FE8]/20',
+    accent: 'from-emerald-500/20',
+    tone: 'text-emerald-400 bg-emerald-500/10 border-emerald-400/20',
   },
   {
     icon: PiggyBank,
     title: 'Budgets that bend',
     desc: 'Monthly limits with rollover, a safe-to-spend number, and big costs spread over 3, 6 or 12 months.',
-    accent: 'from-emerald-500/20',
+    accent: 'from-amber-500/20',
+    tone: 'text-amber-300 bg-amber-500/10 border-amber-400/20',
   },
   {
     icon: Scale,
     title: 'Net worth',
     desc: 'Accounts, investments and loans in one number, with a trend line.',
-    accent: 'from-indigo-500/20',
+    accent: 'from-sky-500/20',
+    tone: 'text-sky-300 bg-sky-500/10 border-sky-400/20',
   },
   {
     icon: Landmark,
     title: 'Loans and EMIs',
     desc: 'Money lent and borrowed, EMI schedules and a repayment log.',
-    accent: 'from-sky-500/20',
+    accent: 'from-rose-500/20',
+    tone: 'text-rose-300 bg-rose-500/10 border-rose-400/20',
   },
   {
     icon: CalendarClock,
     title: 'Bills and card dues',
     desc: 'Upcoming bills and credit card due days before they surprise you.',
-    accent: 'from-amber-500/20',
+    accent: 'from-orange-500/20',
+    tone: 'text-orange-300 bg-orange-500/10 border-orange-400/20',
   },
   {
     icon: Briefcase,
@@ -67,6 +72,7 @@ const FEATURES = [
     desc: 'Split personal and business money, see a P&L, track customer udhaar and invoices, and get a tax summary with advance-tax reminders.',
     span: 'lg:col-span-2',
     accent: 'from-violet-500/20',
+    tone: 'text-violet-300 bg-violet-500/10 border-violet-400/20',
   },
   {
     icon: Sparkles,
@@ -74,13 +80,15 @@ const FEATURES = [
     desc: 'Ask about your spending in plain words and get answers from your own data.',
     span: 'lg:col-span-2',
     accent: 'from-pink-500/20',
+    tone: 'text-pink-300 bg-pink-500/10 border-pink-400/20',
   },
   {
     icon: FileSpreadsheet,
     title: 'Your data, your copy',
     desc: 'Export every column to Excel, keep a Google Sheets backup, hide amounts in public, or delete your account.',
     span: 'lg:col-span-2',
-    accent: 'from-green-500/20',
+    accent: 'from-lime-500/20',
+    tone: 'text-lime-300 bg-lime-500/10 border-lime-400/20',
   },
 ];
 
@@ -140,22 +148,22 @@ export default function LandingPage() {
   const dashboardLabel = user ? 'Open dashboard' : 'Sign in on the web';
 
   return (
-    <div className="relative min-h-screen w-full overflow-x-clip bg-[#060D22] text-white font-sans selection:bg-[#3D7FE8]/40">
+    <div className="relative min-h-screen w-full overflow-x-clip bg-[#0A0A0B] text-white font-sans selection:bg-emerald-400/30">
       {/* Header */}
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-          scrolled ? 'bg-[#060D22]/75 backdrop-blur-xl border-b border-white/10 py-3' : 'bg-transparent py-5'
+          scrolled ? 'bg-[#0A0A0B]/75 backdrop-blur-xl border-b border-white/10 py-3' : 'bg-transparent py-5'
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 bg-gradient-to-br from-[#5B95F0] to-[#2460c0] rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 bg-gradient-to-br from-[#5B95F0] to-[#2460c0] rounded-xl flex items-center justify-center shadow-lg shadow-black/40 group-hover:scale-105 transition-transform">
               <Wallet size={18} className="text-white" />
             </div>
             <span className="text-xl font-extrabold tracking-tight">Fiscora</span>
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-slate-300">
+          <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-zinc-300">
             <a href="#features" className="hover:text-white transition-colors">Features</a>
             <a href="#how-it-works" className="hover:text-white transition-colors">How it works</a>
             <a href="#download" className="hover:text-white transition-colors">Download</a>
@@ -165,15 +173,15 @@ export default function LandingPage() {
             {loading ? (
               <div className="w-28 h-9 bg-white/10 rounded-xl animate-pulse" />
             ) : user ? (
-              <Link href="/dashboard" className="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-[#0D1B3E] hover:bg-slate-100 transition-colors">
+              <Link href="/dashboard" className="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-[#0A0A0B] hover:bg-zinc-100 transition-colors">
                 Open dashboard
               </Link>
             ) : (
               <>
-                <Link href="/login" className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/10 transition-colors">
+                <Link href="/login" className="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-200 hover:bg-white/10 transition-colors">
                   Sign in
                 </Link>
-                <Link href="/login?mode=signup" className="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-[#0D1B3E] hover:bg-slate-100 transition-colors">
+                <Link href="/login?mode=signup" className="px-4 py-2 rounded-xl text-sm font-semibold bg-white text-[#0A0A0B] hover:bg-zinc-100 transition-colors">
                   Get started
                 </Link>
               </>
@@ -182,7 +190,7 @@ export default function LandingPage() {
 
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-1.5 rounded-lg text-slate-200 hover:bg-white/10 transition-colors"
+            className="md:hidden p-1.5 rounded-lg text-zinc-200 hover:bg-white/10 transition-colors"
             aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
           >
@@ -191,7 +199,7 @@ export default function LandingPage() {
         </div>
 
         {mobileMenuOpen && (
-          <div className="md:hidden absolute top-full inset-x-0 bg-[#0B1530]/95 backdrop-blur-xl border-b border-white/10 px-4 py-5 flex flex-col gap-1 animate-scale-in">
+          <div className="md:hidden absolute top-full inset-x-0 bg-[#141416]/95 backdrop-blur-xl border-b border-white/10 px-4 py-5 flex flex-col gap-1 animate-scale-in">
             {[
               ['#features', 'Features'],
               ['#how-it-works', 'How it works'],
@@ -201,7 +209,7 @@ export default function LandingPage() {
                 key={href}
                 href={href}
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-3 py-2.5 text-base font-medium text-slate-200 hover:bg-white/5 rounded-xl"
+                className="px-3 py-2.5 text-base font-medium text-zinc-200 hover:bg-white/5 rounded-xl"
               >
                 {label}
               </a>
@@ -210,7 +218,7 @@ export default function LandingPage() {
             {!loading && (
               <div className="flex flex-col gap-2 px-1">
                 {user ? (
-                  <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="text-center px-4 py-2.5 rounded-xl font-semibold bg-white text-[#0D1B3E]">
+                  <Link href="/dashboard" onClick={() => setMobileMenuOpen(false)} className="text-center px-4 py-2.5 rounded-xl font-semibold bg-white text-[#0A0A0B]">
                     Open dashboard
                   </Link>
                 ) : (
@@ -218,7 +226,7 @@ export default function LandingPage() {
                     <Link href="/login" onClick={() => setMobileMenuOpen(false)} className="text-center px-4 py-2.5 rounded-xl font-semibold bg-white/10 text-white">
                       Sign in
                     </Link>
-                    <Link href="/login?mode=signup" onClick={() => setMobileMenuOpen(false)} className="text-center px-4 py-2.5 rounded-xl font-semibold bg-white text-[#0D1B3E]">
+                    <Link href="/login?mode=signup" onClick={() => setMobileMenuOpen(false)} className="text-center px-4 py-2.5 rounded-xl font-semibold bg-white text-[#0A0A0B]">
                       Get started free
                     </Link>
                   </>
@@ -234,30 +242,30 @@ export default function LandingPage() {
         {/* Backdrop: grid, glows */}
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
           <div className="absolute inset-0 landing-grid" />
-          <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[600px] rounded-full bg-[#3D7FE8]/30 blur-[120px]" />
-          <div className="absolute top-[45%] -left-40 w-[500px] h-[500px] rounded-full bg-indigo-600/20 blur-[120px]" />
-          <div className="absolute top-[35%] -right-40 w-[500px] h-[500px] rounded-full bg-cyan-500/10 blur-[120px]" />
+          <div className="absolute -top-40 left-1/2 -tranzinc-x-1/2 w-[900px] h-[600px] rounded-full bg-emerald-500/[0.12] blur-[120px]" />
+          <div className="absolute top-[45%] -left-40 w-[500px] h-[500px] rounded-full bg-violet-600/10 blur-[120px]" />
+          <div className="absolute top-[35%] -right-40 w-[500px] h-[500px] rounded-full bg-amber-500/[0.07] blur-[120px]" />
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto">
             <a
               href="#download"
-              className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-slate-300 hover:bg-white/10 transition-colors mb-7 animate-fade-in"
+              className="inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-medium text-zinc-300 hover:bg-white/10 transition-colors mb-7 animate-fade-in"
             >
-              <span className="px-2 py-0.5 rounded-full bg-[#3D7FE8] text-white font-semibold">New</span>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-400 text-[#0A0A0B] font-semibold">New</span>
               {latestVersion ? `${latestVersion} captures UPI app payments` : 'Now captures UPI app payments'}
               <ArrowRight size={12} />
             </a>
 
             <h1 className="text-4xl sm:text-5xl md:text-7xl font-black tracking-tight leading-[1.05] mb-6">
               Every rupee,{' '}
-              <span className="bg-gradient-to-r from-[#7DB0FF] via-[#3D7FE8] to-violet-400 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-lime-200 bg-clip-text text-transparent">
                 tracked for you
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-slate-400 mb-10 max-w-2xl mx-auto leading-relaxed">
+            <p className="text-base sm:text-lg text-zinc-400 mb-10 max-w-2xl mx-auto leading-relaxed">
               Fiscora reads your bank SMS and UPI app alerts on Android, asks you to confirm each one, and turns them into
               budgets, net worth and bills you can plan with on the web.
             </p>
@@ -265,7 +273,7 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <a
                 href={apkDownloadUrl}
-                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 rounded-xl font-semibold bg-[#3D7FE8] hover:bg-[#4d8cf0] shadow-[0_8px_30px_-6px_rgba(61,127,232,0.7)] transition-all"
+                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 rounded-xl font-semibold bg-white text-[#0A0A0B] hover:bg-zinc-200 shadow-[0_8px_30px_-8px_rgba(255,255,255,0.3)] transition-all"
               >
                 <Download size={18} />
                 Download for Android
@@ -278,22 +286,22 @@ export default function LandingPage() {
                   className="group w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 rounded-xl font-semibold bg-white/5 border border-white/15 hover:bg-white/10 transition-colors"
                 >
                   {dashboardLabel}
-                  <ArrowRight size={18} className="group-hover:translate-x-0.5 transition-transform" />
+                  <ArrowRight size={18} className="group-hover:tranzinc-x-0.5 transition-transform" />
                 </Link>
               )}
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-400">
-              <span className="inline-flex items-center gap-1.5"><MessageSquareText size={14} className="text-[#7DB0FF]" />Bank SMS</span>
-              <span className="inline-flex items-center gap-1.5"><Smartphone size={14} className="text-[#7DB0FF]" />UPI apps</span>
-              <span className="inline-flex items-center gap-1.5"><EyeOff size={14} className="text-[#7DB0FF]" />Hide amounts</span>
-              <span className="inline-flex items-center gap-1.5"><FileSpreadsheet size={14} className="text-[#7DB0FF]" />Excel and Sheets export</span>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-zinc-400">
+              <span className="inline-flex items-center gap-1.5"><MessageSquareText size={14} className="text-emerald-400" />Bank SMS</span>
+              <span className="inline-flex items-center gap-1.5"><Smartphone size={14} className="text-emerald-400" />UPI apps</span>
+              <span className="inline-flex items-center gap-1.5"><EyeOff size={14} className="text-emerald-400" />Hide amounts</span>
+              <span className="inline-flex items-center gap-1.5"><FileSpreadsheet size={14} className="text-emerald-400" />Excel and Sheets export</span>
             </div>
           </div>
 
           {/* Product preview */}
           <div className="relative mt-16 md:mt-20 max-w-6xl mx-auto [perspective:2400px]">
-            <div className="absolute -inset-x-10 -top-10 bottom-0 bg-gradient-to-b from-[#3D7FE8]/20 to-transparent blur-3xl rounded-full pointer-events-none" />
+            <div className="absolute -inset-x-10 -top-10 bottom-0 bg-gradient-to-b from-emerald-500/10 via-violet-500/5 to-transparent blur-3xl rounded-full pointer-events-none" />
             <div className="relative transition-transform duration-700 ease-out lg:[transform:rotateX(12deg)] lg:hover:[transform:rotateX(0deg)] origin-top">
               <ScaledFrame width={1152}>
                 <DashboardPreview />
@@ -305,7 +313,7 @@ export default function LandingPage() {
             <div className="md:hidden mt-8 flex justify-center">
               <PhonePreview />
             </div>
-            <p className="mt-4 md:mt-6 text-center md:text-left text-[11px] text-slate-500">Sample data shown.</p>
+            <p className="mt-4 md:mt-6 text-center md:text-left text-[11px] text-zinc-500">Sample data shown.</p>
           </div>
         </div>
       </section>
@@ -314,7 +322,7 @@ export default function LandingPage() {
       <section className="relative py-24 border-t border-white/5">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#7DB0FF] mb-3">Why Fiscora</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400 mb-3">Why Fiscora</h2>
             <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Stop updating a spreadsheet every night</p>
           </div>
 
@@ -324,7 +332,7 @@ export default function LandingPage() {
                 <X size={22} className="stroke-[3px]" />
               </div>
               <h3 className="text-lg font-bold mb-4">Doing it by hand</h3>
-              <ul className="space-y-3.5 text-sm text-slate-400">
+              <ul className="space-y-3.5 text-sm text-zinc-400">
                 {[
                   'You type every UPI payment in, and miss the ones you forget.',
                   'Money lent to friends lives in a chat thread.',
@@ -339,14 +347,14 @@ export default function LandingPage() {
               </ul>
             </div>
 
-            <div className="relative p-8 rounded-3xl bg-gradient-to-br from-[#3D7FE8]/20 via-[#0D1B3E] to-[#0D1B3E] border border-[#3D7FE8]/30 overflow-hidden">
-              <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-[#3D7FE8]/20 blur-3xl pointer-events-none" />
+            <div className="relative p-8 rounded-3xl bg-gradient-to-br from-emerald-500/15 via-white/[0.03] to-white/[0.02] border border-emerald-400/25 overflow-hidden">
+              <div className="absolute -top-20 -right-20 w-60 h-60 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
               <div className="relative">
                 <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-6">
                   <CheckCircle2 size={22} className="stroke-[3px]" />
                 </div>
                 <h3 className="text-lg font-bold mb-4">With Fiscora</h3>
-                <ul className="space-y-3.5 text-sm text-slate-300">
+                <ul className="space-y-3.5 text-sm text-zinc-300">
                   {[
                     'SMS and UPI app alerts are captured as they arrive.',
                     'Loans keep their status, due dates and repayments.',
@@ -368,30 +376,30 @@ export default function LandingPage() {
       {/* Features */}
       <section id="features" className="relative py-24 scroll-mt-20">
         <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[400px] rounded-full bg-indigo-600/10 blur-[120px]" />
+          <div className="absolute top-1/4 left-1/2 -tranzinc-x-1/2 w-[700px] h-[400px] rounded-full bg-emerald-500/5 blur-[120px]" />
         </div>
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#7DB0FF] mb-3">Features</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400 mb-3">Features</h2>
             <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Everything your money touches</p>
-            <p className="text-base text-slate-400 mt-4 max-w-xl mx-auto">
+            <p className="text-base text-zinc-400 mt-4 max-w-xl mx-auto">
               From the chai you paid for by UPI to the advance tax due in March.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {FEATURES.map(({ icon: Icon, title, desc, span, accent }) => (
+            {FEATURES.map(({ icon: Icon, title, desc, span, accent, tone }) => (
               <div
                 key={title}
                 className={`group relative p-6 rounded-3xl bg-white/[0.03] border border-white/10 hover:border-white/20 hover:bg-white/[0.05] transition-all duration-300 overflow-hidden ${span ?? ''}`}
               >
                 <div className={`absolute inset-0 bg-gradient-to-br ${accent} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`} />
                 <div className="relative">
-                  <div className="w-11 h-11 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center mb-5 text-[#7DB0FF]">
+                  <div className={`w-11 h-11 rounded-xl border flex items-center justify-center mb-5 ${tone}`}>
                     <Icon size={20} />
                   </div>
                   <h3 className="text-base font-bold mb-2">{title}</h3>
-                  <p className="text-sm text-slate-400 leading-relaxed">{desc}</p>
+                  <p className="text-sm text-zinc-400 leading-relaxed">{desc}</p>
                 </div>
               </div>
             ))}
@@ -403,22 +411,22 @@ export default function LandingPage() {
       <section className="py-24 border-y border-white/5 bg-white/[0.015]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#7DB0FF] mb-3">Phone and web</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400 mb-3">Phone and web</h2>
             <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Capture on your phone, plan on a big screen</p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-5xl mx-auto">
             <div className="p-8 rounded-3xl bg-white/[0.03] border border-white/10 flex flex-col justify-between">
               <div>
-                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[#3D7FE8]/15 text-[#7DB0FF] text-xs font-semibold mb-6">
+                <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold mb-6">
                   <Smartphone size={14} />
                   Android app
                 </div>
                 <h3 className="text-xl font-bold mb-3">Works where you spend</h3>
-                <p className="text-sm text-slate-400 leading-relaxed mb-6">
+                <p className="text-sm text-zinc-400 leading-relaxed mb-6">
                   Captures bank SMS and UPI app payments, works offline, and syncs when you&apos;re back online.
                 </p>
-                <ul className="space-y-2.5 mb-8 text-sm text-slate-300">
+                <ul className="space-y-2.5 mb-8 text-sm text-zinc-300">
                   {['SMS and UPI app capture', 'Swipe-to-review inbox', 'Offline first, synced later'].map((t) => (
                     <li key={t} className="flex items-center gap-2">
                       <CheckCircle2 size={16} className="text-emerald-400" />
@@ -429,7 +437,7 @@ export default function LandingPage() {
               </div>
               <a
                 href={apkDownloadUrl}
-                className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl font-semibold bg-[#3D7FE8] hover:bg-[#4d8cf0] transition-colors"
+                className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl font-semibold bg-emerald-400 text-[#0A0A0B] hover:bg-emerald-300 transition-colors"
               >
                 <Download size={16} />
                 Download Android APK
@@ -443,10 +451,10 @@ export default function LandingPage() {
                   Web dashboard
                 </div>
                 <h3 className="text-xl font-bold mb-3">Your money at a glance</h3>
-                <p className="text-sm text-slate-400 leading-relaxed mb-6">
+                <p className="text-sm text-zinc-400 leading-relaxed mb-6">
                   Net worth, budgets, bills, loans, investments, business and tax, all on one screen.
                 </p>
-                <ul className="space-y-2.5 mb-8 text-sm text-slate-300">
+                <ul className="space-y-2.5 mb-8 text-sm text-zinc-300">
                   {['Budgets with rollover and safe-to-spend', 'Net worth trend and month in review', 'Google Sheets backup'].map((t) => (
                     <li key={t} className="flex items-center gap-2">
                       <CheckCircle2 size={16} className="text-emerald-400" />
@@ -460,7 +468,7 @@ export default function LandingPage() {
               ) : (
                 <Link
                   href={dashboardHref}
-                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl font-semibold bg-white text-[#0D1B3E] hover:bg-slate-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 whitespace-nowrap px-5 py-3 rounded-xl font-semibold bg-white text-[#0A0A0B] hover:bg-zinc-100 transition-colors"
                 >
                   {dashboardLabel}
                   <ArrowRight size={16} />
@@ -475,19 +483,19 @@ export default function LandingPage() {
       <section id="how-it-works" className="py-24 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-14">
-            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#7DB0FF] mb-3">How it works</h2>
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-400 mb-3">How it works</h2>
             <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Set up once, then just review</p>
           </div>
 
           <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-            <div className="hidden md:block absolute top-7 left-[16%] right-[16%] h-px bg-gradient-to-r from-transparent via-[#3D7FE8]/50 to-transparent" />
+            <div className="hidden md:block absolute top-7 left-[16%] right-[16%] h-px bg-gradient-to-r from-transparent via-white/20 to-transparent" />
             {STEPS.map((s, i) => (
               <div key={s.title} className="relative flex flex-col items-center text-center px-4">
-                <div className="w-14 h-14 rounded-2xl bg-[#0D1B3E] border border-[#3D7FE8]/40 text-[#7DB0FF] flex items-center justify-center font-bold text-lg mb-6 shadow-[0_0_30px_-5px_rgba(61,127,232,0.6)]">
+                <div className="w-14 h-14 rounded-2xl bg-zinc-900 border border-white/15 text-white flex items-center justify-center font-bold text-lg mb-6 shadow-[0_0_30px_-8px_rgba(52,211,153,0.55)]">
                   {i + 1}
                 </div>
                 <h3 className="text-lg font-bold mb-2">{s.title}</h3>
-                <p className="text-sm text-slate-400 leading-relaxed">{s.desc}</p>
+                <p className="text-sm text-zinc-400 leading-relaxed">{s.desc}</p>
               </div>
             ))}
           </div>
@@ -497,18 +505,18 @@ export default function LandingPage() {
       {/* Download */}
       <section id="download" className="py-24 scroll-mt-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto relative rounded-[2rem] p-8 md:p-12 overflow-hidden border border-white/10 bg-gradient-to-br from-[#16306B] via-[#0D1B3E] to-[#060D22]">
-            <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[#3D7FE8]/25 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -top-24 -left-24 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="max-w-5xl mx-auto relative rounded-[2rem] p-8 md:p-12 overflow-hidden border border-white/10 bg-gradient-to-br from-zinc-900 via-[#111113] to-[#0A0A0B]">
+            <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-emerald-500/[0.12] rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute -top-24 -left-24 w-72 h-72 bg-amber-500/[0.08] rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-[#7DB0FF] text-xs font-semibold mb-6">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-emerald-400 text-xs font-semibold mb-6">
                   <Shield size={12} />
                   Signed release from GitHub
                 </div>
                 <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">Get the Android app</h2>
-                <p className="text-slate-300 text-sm leading-relaxed mb-8">
+                <p className="text-zinc-300 text-sm leading-relaxed mb-8">
                   Fiscora is available as a direct APK download while the Google Play release is in progress. It runs on
                   Android 8.0 and later.
                 </p>
@@ -516,12 +524,12 @@ export default function LandingPage() {
                 <div className="flex flex-col items-start gap-3">
                   <a
                     href={apkDownloadUrl}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 rounded-xl font-semibold bg-[#3D7FE8] hover:bg-[#4d8cf0] shadow-[0_8px_30px_-6px_rgba(61,127,232,0.7)] transition-colors"
+                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 rounded-xl font-semibold bg-white text-[#0A0A0B] hover:bg-zinc-200 shadow-[0_8px_30px_-8px_rgba(255,255,255,0.3)] transition-colors"
                   >
                     <Download size={18} />
                     Download APK
                   </a>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-zinc-400">
                     {latestVersion ? `Latest: ${latestVersion} · ` : ''}Android 8.0+
                   </span>
                 </div>
@@ -532,7 +540,7 @@ export default function LandingPage() {
                   <AlertCircle className="text-amber-400 shrink-0" size={20} />
                   <h3 className="text-sm font-bold">Installing from outside the Play Store</h3>
                 </div>
-                <ol className="space-y-3 text-sm text-slate-300 list-decimal pl-5 marker:text-slate-500">
+                <ol className="space-y-3 text-sm text-zinc-300 list-decimal pl-5 marker:text-zinc-500">
                   <li>Download the Fiscora APK with the button.</li>
                   <li>Open the downloaded file.</li>
                   <li>If Android asks, allow installs from this source for your browser.</li>
@@ -545,7 +553,7 @@ export default function LandingPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-white/5 py-12 text-slate-400">
+      <footer className="border-t border-white/5 py-12 text-zinc-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 border-b border-white/5 pb-8 mb-8">
             <div className="flex items-center gap-2.5">
@@ -562,7 +570,7 @@ export default function LandingPage() {
             </div>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-4">
+          <div className="flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 gap-4">
             <p>&copy; {new Date().getFullYear()} Fiscora Finance. All rights reserved.</p>
             <div className="flex items-center gap-6">
               <span>Solo Portfolio Project</span>
@@ -570,7 +578,7 @@ export default function LandingPage() {
                 href="https://github.com/IamSurya007/fiscora-mobile/releases"
                 target="_blank"
                 rel="noreferrer"
-                className="hover:text-slate-300 transition-colors"
+                className="hover:text-zinc-300 transition-colors"
               >
                 Releases
               </a>

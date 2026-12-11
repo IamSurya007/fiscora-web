@@ -89,10 +89,10 @@ export default function DashboardPreview() {
     <div
       role="img"
       aria-label="The Fiscora web dashboard, shown with sample data"
-      className="rounded-2xl overflow-hidden border border-white/10 bg-[#0B1530] shadow-[0_40px_120px_-20px_rgba(61,127,232,0.45)] select-none"
+      className="rounded-2xl overflow-hidden border border-white/10 bg-[#18181B] shadow-[0_40px_120px_-20px_rgba(0,0,0,0.8),0_0_80px_-30px_rgba(52,211,153,0.25)] select-none"
     >
       {/* Browser chrome */}
-      <div className="flex items-center gap-3 px-4 py-2.5 bg-[#0B1530] border-b border-white/10">
+      <div className="flex items-center gap-3 px-4 py-2.5 bg-[#18181B] border-b border-white/10">
         <div className="flex gap-1.5">
           <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]" />
           <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]" />
