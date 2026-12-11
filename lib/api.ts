@@ -1,7 +1,8 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import { apiBaseUrl } from './env';
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'https://fiscora-api.duckdns.org',
+  baseURL: apiBaseUrl(),
   headers: {
     'Content-Type': 'application/json',
   },
