@@ -6,6 +6,8 @@ import { useAuth } from '@/context/AuthContext';
 import DashboardPreview from '@/components/landing/DashboardPreview';
 import PhonePreview from '@/components/landing/PhonePreview';
 import ScaledFrame from '@/components/landing/ScaledFrame';
+import Reveal from '@/components/landing/Reveal';
+import DownloadQr from '@/components/landing/DownloadQr';
 import {
   Wallet,
   Inbox,
@@ -27,6 +29,10 @@ import {
   AlertCircle,
   MessageSquareText,
   EyeOff,
+  Lock,
+  Ban,
+  Trash2,
+  ChevronDown,
 } from 'lucide-react';
 
 // Icon chips use the app's own category chip colours.
@@ -100,6 +106,60 @@ const STEPS = [
   },
 ];
 
+const PRIVACY = [
+  {
+    icon: Lock,
+    title: 'Message text stays on your phone',
+    desc: 'Fiscora keeps the amount, merchant, date and account from each SMS. Only those fields sync, never the message itself.',
+    tone: 'bg-[#EFF3FF] text-[#3D7FE8]',
+  },
+  {
+    icon: Ban,
+    title: 'OTPs and promotions are skipped',
+    desc: 'One-time passwords, declined payments and promotional senders are ignored.',
+    tone: 'bg-[#FFEBEE] text-[#C0293E]',
+  },
+  {
+    icon: EyeOff,
+    title: 'Hide amounts',
+    desc: 'Mask every amount with one tap when someone is looking over your shoulder.',
+    tone: 'bg-[#F3E5F5] text-[#7B3FA0]',
+  },
+  {
+    icon: Trash2,
+    title: 'Download or delete your data',
+    desc: 'Get a copy of everything, or permanently delete your account and data, whenever you want.',
+    tone: 'bg-[#E8F5E9] text-[#1A7A4A]',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'Which messages does Fiscora read?',
+    a: 'Bank and card SMS about payments. It skips OTPs, declined payments and promotional senders. If you turn on UPI App Capture, it also reads notifications from UPI apps that mention a rupee amount.',
+  },
+  {
+    q: 'Is my SMS text uploaded?',
+    a: 'No. Fiscora keeps the amount, merchant, date and account, and syncs only those. The message text stays on your phone.',
+  },
+  {
+    q: 'Is there an iPhone app?',
+    a: 'Not yet. You can use the web dashboard in any browser, but automatic capture needs the Android app.',
+  },
+  {
+    q: "Why isn't it on the Play Store?",
+    a: 'The Play Store release is in progress. Until then, each version is built and signed by the release pipeline and published on GitHub Releases.',
+  },
+  {
+    q: 'Does it work offline?',
+    a: "Yes. The Android app saves everything on your phone first and syncs when you're back online.",
+  },
+  {
+    q: 'How do I delete my data?',
+    a: 'Open Profile in the app or Settings on the web. You can download a copy of your data, or permanently delete your account and everything in it.',
+  },
+];
+
 // App palette (same tokens as globals.css and the Flutter AppColors).
 const PRIMARY_BTN =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold text-white bg-[#3D7FE8] hover:bg-[#2d6fd8] active:bg-[#2460c0] shadow-[0_8px_24px_-8px_rgba(61,127,232,0.6)] transition-colors';
@@ -129,7 +189,8 @@ export default function LandingPage() {
           );
           if (apkAsset?.browser_download_url) {
             setApkDownloadUrl(apkAsset.browser_download_url);
-            if (typeof data.tag_name === 'string') setLatestVersion(data.tag_name);
+            // Show "v1.2.0", not the build number in "v1.2.0+8".
+            if (typeof data.tag_name === 'string') setLatestVersion(data.tag_name.split('+')[0]);
           }
         }
       })
@@ -166,6 +227,8 @@ export default function LandingPage() {
           <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-[#7B8399]">
             <a href="#features" className="hover:text-[#0D1B3E] transition-colors">Features</a>
             <a href="#how-it-works" className="hover:text-[#0D1B3E] transition-colors">How it works</a>
+            <a href="#privacy" className="hover:text-[#0D1B3E] transition-colors">Privacy</a>
+            <a href="#faq" className="hover:text-[#0D1B3E] transition-colors">FAQ</a>
             <a href="#download" className="hover:text-[#0D1B3E] transition-colors">Download</a>
           </nav>
 
@@ -203,6 +266,8 @@ export default function LandingPage() {
             {[
               ['#features', 'Features'],
               ['#how-it-works', 'How it works'],
+              ['#privacy', 'Privacy'],
+              ['#faq', 'FAQ'],
               ['#download', 'Download APK'],
             ].map(([href, label]) => (
               <a
@@ -313,7 +378,7 @@ export default function LandingPage() {
             <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Stop updating a spreadsheet every night</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
+          <Reveal className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
             <div className={`${CARD} p-8`}>
               <div className="w-11 h-11 rounded-xl bg-[#FFEBEE] text-[#C0293E] flex items-center justify-center mb-6">
                 <X size={22} className="stroke-[3px]" />
@@ -353,7 +418,7 @@ export default function LandingPage() {
                 ))}
               </ul>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
@@ -369,10 +434,10 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {FEATURES.map(({ icon: Icon, title, desc, span, tone }) => (
+            {FEATURES.map(({ icon: Icon, title, desc, span, tone }, i) => (
+              <Reveal key={title} delay={(i % 4) * 80} className={span ?? ''}>
               <div
-                key={title}
-                className={`${CARD} p-6 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(13,27,62,0.18)] transition-all duration-300 ${span ?? ''}`}
+                className={`${CARD} h-full p-6 hover:-translate-y-1 hover:shadow-[0_12px_32px_-12px_rgba(13,27,62,0.18)] transition-all duration-300`}
               >
                 <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-5 ${tone}`}>
                   <Icon size={20} />
@@ -380,6 +445,7 @@ export default function LandingPage() {
                 <h3 className="text-base font-bold mb-2">{title}</h3>
                 <p className="text-sm text-[#7B8399] leading-relaxed">{desc}</p>
               </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -426,7 +492,7 @@ export default function LandingPage() {
                 ),
               },
             ].map(({ badge, BadgeIcon, badgeTone, title, desc, points, cta }) => (
-              <div key={badge} className={`${CARD} p-8 flex flex-col justify-between`}>
+              <Reveal key={badge} className={`${CARD} p-8 flex flex-col justify-between`}>
                 <div>
                   <div className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold mb-6 ${badgeTone}`}>
                     <BadgeIcon size={14} />
@@ -444,7 +510,7 @@ export default function LandingPage() {
                   </ul>
                 </div>
                 {cta}
-              </div>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -461,13 +527,38 @@ export default function LandingPage() {
           <div className="relative grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
             <div className="hidden md:block absolute top-7 left-[16%] right-[16%] border-t-2 border-dashed border-[#E4E7EF]" />
             {STEPS.map((s, i) => (
-              <div key={s.title} className="relative flex flex-col items-center text-center px-4">
+              <Reveal key={s.title} delay={i * 120} className="relative flex flex-col items-center text-center px-4">
                 <div className="w-14 h-14 rounded-2xl bg-white border border-[#E4E7EF] text-[#3D7FE8] flex items-center justify-center font-bold text-lg mb-6 shadow-[0_4px_12px_0_rgba(13,27,62,0.08)]">
                   {i + 1}
                 </div>
                 <h3 className="text-lg font-bold mb-2">{s.title}</h3>
                 <p className="text-sm text-[#7B8399] leading-relaxed">{s.desc}</p>
-              </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Privacy */}
+      <section id="privacy" className="py-24 scroll-mt-20 border-t border-[#E4E7EF]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-14">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#3D7FE8] mb-3">Privacy</h2>
+            <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Your messages stay on your phone</p>
+            <p className="text-base text-[#7B8399] mt-4 max-w-xl mx-auto">
+              Fiscora needs SMS access to work, so here is exactly what it does with it.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-6xl mx-auto">
+            {PRIVACY.map(({ icon: Icon, title, desc, tone }, i) => (
+              <Reveal key={title} delay={i * 80} className={`${CARD} p-6`}>
+                <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-5 ${tone}`}>
+                  <Icon size={20} />
+                </div>
+                <h3 className="text-base font-bold mb-2">{title}</h3>
+                <p className="text-sm text-[#7B8399] leading-relaxed">{desc}</p>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -499,6 +590,9 @@ export default function LandingPage() {
                     {latestVersion ? `Latest: ${latestVersion} · ` : ''}Android 8.0+
                   </span>
                 </div>
+                <div className="hidden md:block mt-8 max-w-sm">
+                  <DownloadQr url={apkDownloadUrl} />
+                </div>
               </div>
 
               <div className="p-6 rounded-2xl bg-[#F0F2F6] border border-[#E4E7EF]">
@@ -518,6 +612,27 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* FAQ */}
+      <section id="faq" className="py-24 scroll-mt-20 border-t border-[#E4E7EF]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#3D7FE8] mb-3">FAQ</h2>
+            <p className="text-3xl sm:text-4xl font-extrabold tracking-tight">Questions people ask</p>
+          </div>
+          <Reveal className="space-y-3">
+            {FAQS.map(({ q, a }) => (
+              <details key={q} className={`${CARD} group px-5 open:shadow-[0_8px_24px_-12px_rgba(13,27,62,0.18)]`}>
+                <summary className="flex items-center justify-between gap-4 py-4 cursor-pointer list-none font-semibold text-[#0D1B3E] [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <ChevronDown size={18} className="shrink-0 text-[#7B8399] transition-transform duration-200 group-open:rotate-180" />
+                </summary>
+                <p className="pb-5 -mt-1 text-sm text-[#7B8399] leading-relaxed">{a}</p>
+              </details>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
       {/* Footer */}
       <footer className="border-t border-[#E4E7EF] py-12 text-[#7B8399]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -531,6 +646,8 @@ export default function LandingPage() {
             <div className="flex flex-wrap justify-center gap-8 text-sm">
               <a href="#features" className="hover:text-[#0D1B3E] transition-colors">Features</a>
               <a href="#how-it-works" className="hover:text-[#0D1B3E] transition-colors">How it works</a>
+              <a href="#privacy" className="hover:text-[#0D1B3E] transition-colors">Privacy</a>
+              <a href="#faq" className="hover:text-[#0D1B3E] transition-colors">FAQ</a>
               <a href="#download" className="hover:text-[#0D1B3E] transition-colors">Download</a>
               <Link href="/login" className="hover:text-[#0D1B3E] transition-colors">Sign in</Link>
             </div>
