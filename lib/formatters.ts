@@ -1,12 +1,15 @@
 /**
  * Currency formatter for Indian Rupees (INR)
  */
-const inrFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-});
+const inr = (paise: 0 | 2) =>
+  new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: paise,
+    maximumFractionDigits: paise,
+  });
+const wholeRupees = inr(0);
+const withPaise = inr(2);
 
 /**
  * "Hide amounts" privacy mode. The preference lives in localStorage under this
@@ -19,7 +22,8 @@ export const HIDDEN_AMOUNT = '₹ ••••';
 /** Pure INR formatter. Components should use useFormatINR() so hiding works. */
 export function formatINR(amount: number, options: { hidden?: boolean } = {}): string {
   if (options.hidden) return HIDDEN_AMOUNT;
-  return inrFormatter.format(amount);
+  // Paise only when there are any, and then both digits: ₹500, ₹500.50
+  return (Math.round(amount * 100) % 100 === 0 ? wholeRupees : withPaise).format(amount);
 }
 
 /**

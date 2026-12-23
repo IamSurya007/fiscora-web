@@ -39,9 +39,9 @@ export default function DashboardLayout({
   if (!user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#ECEEF4] relative">
+    <div className="flex h-screen overflow-hidden bg-[#ECEEF4] relative print:block print:h-auto print:overflow-visible print:bg-white">
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex flex-shrink-0">
+      <div className="hidden md:flex flex-shrink-0 print:hidden">
         <Sidebar />
       </div>
 
@@ -68,15 +68,15 @@ export default function DashboardLayout({
       )}
 
       {/* Main content */}
-      <div className="flex flex-col flex-1 overflow-hidden">
-        <Navbar onMenuClick={() => setMobileNavOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 md:p-6">
+      <div className="flex flex-col flex-1 overflow-hidden print:block print:overflow-visible">
+        <div className="print:hidden"><Navbar onMenuClick={() => setMobileNavOpen(true)} /></div>
+        <main className="flex-1 overflow-y-auto p-4 md:p-6 print:overflow-visible print:p-0">
           {children}
         </main>
       </div>
 
       {/* Floating Fiscora AI RAG Advisor */}
-      <RagChatWidget />
+      <div className="print:hidden"><RagChatWidget /></div>
     </div>
   );
 }

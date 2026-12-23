@@ -18,6 +18,7 @@ import {
   Briefcase,
   Calculator,
   Users,
+  Contact,
 } from 'lucide-react';
 
 const navItems = [
@@ -29,6 +30,7 @@ const navItems = [
   { href: '/review', label: 'Month review', icon: BarChart3 },
   { href: '/budgets', label: 'Budgets', icon: PiggyBank },
   { href: '/business', label: 'Business', icon: Briefcase },
+  { href: '/business-card', label: 'Business card', icon: Contact },
   { href: '/loans', label: 'Loans', icon: Landmark },
   { href: '/customers', label: 'Customers', icon: Users },
   { href: '/investments', label: 'Investments', icon: TrendingUp },
@@ -59,7 +61,7 @@ export default function Sidebar({ onNavClick }: SidebarProps) {
       {/* Nav Items */}
       <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
         {navItems.map(({ href, label, icon: Icon }) => {
-          const isActive = href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href);
+          const isActive = pathname === href || pathname.startsWith(`${href}/`);
           return (
             <Link
               key={href}

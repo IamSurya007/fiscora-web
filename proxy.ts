@@ -4,7 +4,7 @@ import { safeRedirectPath } from './lib/redirect';
 import { SESSION_COOKIE } from './lib/session';
 
 // Routes that require authentication
-const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/bills', '/review', '/networth', '/business', '/tax', '/customers', '/settings', '/orbit-demo'];
+const protectedPaths = ['/dashboard', '/expenses', '/budgets', '/loans', '/investments', '/accounts', '/bills', '/review', '/networth', '/business', '/business-card', '/tax', '/customers', '/settings', '/orbit-demo'];
 // Routes only accessible when NOT authenticated
 const authPaths = ['/login'];
 
