@@ -35,7 +35,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /**
    * After sign-in, sync user profile to the NestJS backend.
-   * The backend uses TypeORM synchronize:true so this triggers table creation on first run.
    */
   const syncUserToBackend = useCallback(async (firebaseUser: User) => {
     try {
@@ -70,9 +69,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [syncUserToBackend]);
 
   const signOut = useCallback(async () => {
+    // Leave at once; Firebase only has to clear its local session.
     clearSessionCookie();
-    await firebaseSignOut(auth);
     setUser(null);
+    await firebaseSignOut(auth);
   }, []);
 
   return (

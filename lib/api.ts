@@ -57,6 +57,8 @@ api.interceptors.response.use(
           original.headers.set('Authorization', `Bearer ${token}`);
           return api.request(original);
         } catch (refreshError) {
+          // Being offline says nothing about the session, so keep them signed in.
+          if ((refreshError as { code?: string }).code === 'auth/network-request-failed') return Promise.reject(error);
           console.error('[API] Token refresh after 401 failed:', refreshError);
         }
       }

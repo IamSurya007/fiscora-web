@@ -20,8 +20,13 @@ export default function Navbar({ onMenuClick, pageTitle }: NavbarProps) {
 
   const handleSignOut = async () => {
     setSigningOut(true);
-    await signOut();
-    router.push('/login');
+    try {
+      const done = signOut(); // clears the session cookie before we navigate
+      router.replace('/login');
+      await done;
+    } catch {
+      setSigningOut(false);
+    }
   };
 
   const displayName = user?.displayName || user?.email?.split('@')[0] || 'User';
