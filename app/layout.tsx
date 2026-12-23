@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
-import { AuthProvider } from '@/context/AuthContext';
+import AuthOutsideSites from '@/components/sites/AuthOutsideSites';
 import { HideAmountsProvider } from '@/context/HideAmountsContext';
 import { Toaster } from 'react-hot-toast';
 
@@ -29,7 +29,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.variable}>
       <body className="font-sans antialiased">
-        <AuthProvider>
+        <AuthOutsideSites>
           <HideAmountsProvider>{children}</HideAmountsProvider>
           <Toaster
             position="top-right"
@@ -57,7 +57,7 @@ export default function RootLayout({
               },
             }}
           />
-        </AuthProvider>
+        </AuthOutsideSites>
       </body>
     </html>
   );
