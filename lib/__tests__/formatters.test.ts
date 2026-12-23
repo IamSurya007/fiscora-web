@@ -6,9 +6,9 @@ afterEach(() => {
 });
 
 describe('formatINR', () => {
-  it('uses Indian digit grouping and up to two decimals', () => {
+  it('uses Indian digit grouping and shows both paise digits when there are any', () => {
     expect(formatINR(1234567)).toBe('₹12,34,567');
-    expect(formatINR(1234.5)).toBe('₹1,234.5');
+    expect(formatINR(1234.5)).toBe('₹1,234.50');
     expect(formatINR(0.456)).toBe('₹0.46');
     expect(formatINR(-2500)).toBe('-₹2,500');
   });
