@@ -27,9 +27,9 @@ export interface ClientStatement {
 }
 
 /** Oldest first; entries on the same day keep the order they were added. */
-export function linesOf(site: Site, kind: EntryKind): StatementLine[] {
+export function linesOf(site: Site, kind: EntryKind, personId?: string): StatementLine[] {
   return site.entries
-    .filter((e) => e.kind === kind)
+    .filter((e) => e.kind === kind && e.personId === personId)
     .sort((a, b) => a.date.localeCompare(b.date))
     .map(({ id, date, note, amountPaise }) => ({ id, date, note, amount: amountPaise }));
 }
