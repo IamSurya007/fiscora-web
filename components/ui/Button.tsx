@@ -1,69 +1,80 @@
-'use client';
-
-import { ReactNode } from 'react';
 import clsx from 'clsx';
 import { Loader2 } from 'lucide-react';
+import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'ghost' | 'danger' | 'secondary';
+type Variant = 'primary' | 'secondary' | 'text' | 'ghost' | 'danger' | 'danger-text';
 type Size = 'sm' | 'md' | 'lg';
 
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+const variants: Record<Variant, string> = {
+  primary: 'bg-navy text-white hover:bg-navy/90',
+  secondary: 'border border-border-light bg-card text-navy hover:bg-input-fill',
+  text: 'text-link hover:bg-active-nav',
+  ghost: 'text-text-secondary hover:bg-active-nav hover:text-navy',
+  /** Solid red is for the final confirmation only. */
+  danger: 'bg-expense-red text-white hover:bg-expense-red/90',
+  'danger-text': 'text-expense-red hover:bg-danger-bg',
+};
+
+/** Side padding in px: larger text must not also grow the space around it on a narrow phone. */
+const sizes: Record<Size, string> = { sm: 'h-8 px-[12px]', md: 'h-9 px-[16px]', lg: 'h-11 px-[20px]' };
+
+/** The button look, for links that act as buttons. */
+export const buttonClass = (variant: Variant = 'primary', size: Size = 'md', className?: string) =>
+  clsx(
+    'tap inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full text-body font-medium whitespace-nowrap transition-colors duration-[120ms]',
+    'disabled:cursor-not-allowed disabled:opacity-40',
+    sizes[size],
+    variants[variant],
+    className,
+  );
+
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   size?: Size;
   loading?: boolean;
-  children: ReactNode;
   fullWidth?: boolean;
+  children: ReactNode;
 }
 
-const variantStyles: Record<Variant, string> = {
-  primary:
-    'bg-[#3D7FE8] text-white hover:bg-[#2d6fd8] active:bg-[#2460c0] shadow-sm',
-  secondary:
-    'bg-[#EEF1F8] text-[#0D1B3E] hover:bg-[#E4E7EF] active:bg-[#dde2ec]',
-  ghost:
-    'bg-transparent text-[#0D1B3E] hover:bg-[#EEF1F8] active:bg-[#E4E7EF]',
-  danger:
-    'bg-[#C0293E] text-white hover:bg-[#a8233a] active:bg-[#912030] shadow-sm',
-};
-
-const sizeStyles: Record<Size, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg gap-1.5',
-  md: 'px-4 py-2 text-sm rounded-xl gap-2',
-  lg: 'px-6 py-3 text-base rounded-xl gap-2.5',
-};
-
 export default function Button({
-  variant = 'primary',
-  size = 'md',
-  loading = false,
-  fullWidth = false,
-  disabled,
-  children,
-  className,
-  ...props
+  variant, size, loading = false, fullWidth, disabled, children, className, ...props
 }: ButtonProps) {
   return (
     <button
+      {...props}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={buttonClass(variant, size, clsx('relative', fullWidth && 'w-full', className))}
+    >
+      {loading && (
+        // Sits in the side padding, so the button keeps its width.
+        <Loader2 size={12} className="absolute left-1.5 top-1/2 -mt-1.5 animate-spin motion-reduce:animate-none" aria-hidden />
+      )}
+      {children}
+    </button>
+  );
+}
+
+interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Read aloud; name the thing it acts on. */
+  label: string;
+  children: ReactNode;
+}
+
+export function IconButton({ label, children, className, type = 'button', ...props }: IconButtonProps) {
+  return (
+    <button
+      type={type}
+      aria-label={label}
+      title={label}
       className={clsx(
-        'inline-flex items-center justify-center font-medium transition-all duration-150',
-        'focus:outline-none focus:ring-2 focus:ring-[#3D7FE8] focus:ring-offset-2',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
-        variantStyles[variant],
-        sizeStyles[size],
-        fullWidth && 'w-full',
-        className
+        'tap inline-flex size-[36px] shrink-0 items-center justify-center rounded-full text-text-secondary transition-colors duration-[120ms]',
+        'hover:bg-navy/5 hover:text-navy disabled:opacity-40',
+        className,
       )}
       {...props}
     >
-      {loading ? (
-        <>
-          <Loader2 className="animate-spin" size={14} />
-          <span>{children}</span>
-        </>
-      ) : (
-        children
-      )}
+      {children}
     </button>
   );
 }

@@ -95,6 +95,7 @@ export interface LoanSummary {
 
 export interface Investment {
   id: string;
+  clientId?: string | null;
   type: string;
   name?: string;
   monthlyAmount?: number;
@@ -123,6 +124,10 @@ export interface BudgetStatus {
   /** 'YYYY-MM', or 'all' for limits set in the mobile app that apply every month. */
   month?: string;
   limit: number;
+  /** What is left (or overspent) moves into the next month. */
+  rollover?: boolean;
+  carry?: number;
+  available?: number;
   spent: number;
   remaining: number;
   status: 'OK' | 'WARNING' | 'EXCEEDED';

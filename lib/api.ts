@@ -65,15 +65,50 @@ api.interceptors.response.use(
     }
 
     try {
-      const { clearSessionCookie } = await import('./session');
+      const { clearSessionCookie, loginPath, setSignedOutReason } = await import('./session');
+      setSignedOutReason('expired');
+      const target = loginPath();
       clearSessionCookie();
       await auth.signOut();
-      window.location.href = '/login';
+      window.location.href = target;
     } catch {
       // ignore
     }
     return Promise.reject(error);
   }
 );
+
+type ApiFailure = { code?: string; response?: { status?: number; data?: { message?: unknown } } };
+
+/** True when the request never reached the server, or no reply came back. */
+export const isNetworkError = (err: unknown) => {
+  const e = err as ApiFailure & { isAxiosError?: boolean };
+  return !e?.response && (e?.code === 'ERR_NETWORK' || e?.code === 'ECONNABORTED' || e?.code === 'ETIMEDOUT');
+};
+
+export const isNotFound = (err: unknown) => (err as ApiFailure)?.response?.status === 404;
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/**
+ * What to tell the user after a failed request: the server's own words for a
+ * mistake they can fix, plain text for everything else. Never raw error text.
+ */
+export function apiMessage(err: unknown, fallback: string): string {
+  const e = err as ApiFailure;
+  if (isNetworkError(err)) {
+    return typeof navigator !== 'undefined' && !navigator.onLine
+      ? "You're offline. Nothing was saved. Your changes are still here."
+      : `${fallback} Check your connection and try again.`;
+  }
+  const status = e?.response?.status;
+  if (status === 429) return 'Too many requests. Try again in a minute.';
+  if (status && status >= 400 && status < 500 && status !== 401) {
+    const message = e.response?.data?.message;
+    const list = (Array.isArray(message) ? message : [message]).filter((m): m is string => typeof m === 'string' && !!m);
+    if (list.length) return list.map(sentence).join('. ');
+  }
+  return fallback;
+}
 
 export default api;

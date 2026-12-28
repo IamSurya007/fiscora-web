@@ -1,45 +1,31 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import api from '@/lib/api';
+import { useEffect, useState } from 'react';
 import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
-import { Skeleton } from '@/components/ui/Skeleton';
-import { formatDate } from '@/lib/formatters';
-import {
-  Sheet, CheckCircle2, XCircle, ExternalLink, Unlink, RefreshCw,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
+import { SectionCard } from '@/components/ui/Card';
+import { confirmAction } from '@/components/ui/confirm';
+import { Input } from '@/components/ui/Field';
+import { Async, RowsSkeleton } from '@/components/ui/States';
+import api, { apiMessage } from '@/lib/api';
+import { dayAndTime } from '@/lib/dates';
+import { notify } from '@/lib/notify';
+import { useGet } from '@/lib/useGet';
 
 interface SheetsStatus {
   connected: boolean;
   sheetsId?: string;
-  lastSynced?: string;
-  sheetUrl?: string;
+  lastSyncedAt?: string | null;
 }
 
 export default function SheetsWidget() {
-  const [status, setStatus] = useState<SheetsStatus | null>(null);
-  const [loading, setLoading] = useState(true);
+  const query = useGet<SheetsStatus>('/sheets/status');
   const [sheetsId, setSheetsId] = useState('');
   const [connecting, setConnecting] = useState(false);
-  const [disconnecting, setDisconnecting] = useState(false);
-
-  const fetchStatus = async () => {
-    setLoading(true);
-    try {
-      const res = await api.get('/sheets/status');
-      setStatus(res.data);
-    } catch {
-      setStatus({ connected: false });
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [working, setWorking] = useState<'sync' | 'disconnect'>();
+  const [problem, setProblem] = useState<string>();
 
   const handleExchangeCode = async (authCode: string, state: string | null) => {
     setConnecting(true);
-    const toastId = toast.loading('Connecting Google Sheets...');
 
     try {
       // The state we sent to Google must come back unchanged (blocks login CSRF).
@@ -62,26 +48,18 @@ export default function SheetsWidget() {
         redirectUri: `${window.location.origin}/settings`,
       });
 
-      toast.success('Successfully connected Google Sheets!', { id: toastId });
+      notify.success('Google Sheets connected');
       localStorage.removeItem('fiscora_sheets_id');
-      fetchStatus();
+      query.reload();
     } catch (err: unknown) {
-      const apiMsg = (err as { response?: { data?: { message?: string | string[] } } }).response?.data?.message;
-      const errMsg =
-        (Array.isArray(apiMsg) ? apiMsg.join(', ') : apiMsg) ||
-        (err instanceof Error ? err.message : '') ||
-        'Failed to connect Google Sheets';
-      toast.error(errMsg, { id: toastId });
+      notify.error(apiMessage(err, err instanceof Error && !('isAxiosError' in err) ? err.message : "Couldn't connect Google Sheets."));
     } finally {
       setConnecting(false);
     }
   };
 
   useEffect(() => {
-    // 1. Load initial connection status
-    fetchStatus();
-
-    // 2. Check for Google OAuth callback parameters
+    // Back from Google with a code to exchange.
     const searchParams = new URLSearchParams(window.location.search);
     const code = searchParams.get('code');
     const state = searchParams.get('state');
@@ -89,26 +67,27 @@ export default function SheetsWidget() {
     if (code) {
       // Clear the code from the URL at once so a remount can't exchange it twice.
       window.history.replaceState({}, document.title, window.location.pathname);
-      handleExchangeCode(code, state);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      void handleExchangeCode(code, state);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleConnectInitiate = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sheetsId) {
-      toast.error('Please enter a valid Google Spreadsheet ID');
+    if (!sheetsId.trim()) {
+      setProblem('Enter the ID of your spreadsheet');
       return;
     }
 
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId) {
-      toast.error('Google Client ID not configured in environment variables');
+      notify.error('Google Sheets is not set up on this site.');
       return;
     }
 
     // Save sheetsId locally before redirecting so we can retrieve it upon return
-    localStorage.setItem('fiscora_sheets_id', sheetsId);
+    localStorage.setItem('fiscora_sheets_id', sheetsId.trim());
 
     const redirectUri = `${window.location.origin}/settings`;
     const scope = 'https://www.googleapis.com/auth/spreadsheets';
@@ -130,115 +109,93 @@ export default function SheetsWidget() {
     window.location.href = oauthUrl;
   };
 
-  const handleDisconnect = async () => {
-    if (!confirm('Disconnect Google Sheets?')) return;
-    setDisconnecting(true);
+  const handleSync = async () => {
+    setWorking('sync');
     try {
-      await api.delete('/sheets/disconnect');
-      toast.success('Google Sheets disconnected');
-      fetchStatus();
-    } catch {
-      toast.error('Failed to disconnect');
+      await api.post('/sheets/sync');
+      notify.success('Copied to your spreadsheet');
+      query.reload();
+    } catch (err) {
+      notify.error(apiMessage(err, "Couldn't sync Google Sheets."));
     } finally {
-      setDisconnecting(false);
+      setWorking(undefined);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="card p-5 space-y-3">
-        <Skeleton className="h-5 w-2/3" />
-        <Skeleton className="h-4 w-full" />
-      </div>
-    );
-  }
+  const handleDisconnect = async () => {
+    const sure = await confirmAction({
+      title: 'Disconnect Google Sheets?',
+      body: 'Your spreadsheet keeps what is in it. New transactions will not be added.',
+      confirmLabel: 'Disconnect',
+      danger: true,
+    });
+    if (!sure) return;
+    setWorking('disconnect');
+    try {
+      await api.delete('/sheets/disconnect');
+      notify.success('Google Sheets disconnected');
+      query.reload();
+    } catch (err) {
+      notify.error(apiMessage(err, "Couldn't disconnect Google Sheets."));
+    } finally {
+      setWorking(undefined);
+    }
+  };
 
   return (
-    <div className="card p-5">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-[#1A7A4A]/10 rounded-xl flex items-center justify-center">
-            <Sheet size={20} className="text-[#1A7A4A]" />
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-[#0D1B3E]">Google Sheets</h3>
-            <div className="flex items-center gap-1.5 mt-0.5">
-              {status?.connected ? (
-                <>
-                  <CheckCircle2 size={12} className="text-[#1A7A4A]" />
-                  <span className="text-xs text-[#1A7A4A]">Connected</span>
-                </>
-              ) : (
-                <>
-                  <XCircle size={12} className="text-[#7B8399]" />
-                  <span className="text-xs text-[#7B8399]">Not connected</span>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-        {status?.connected && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={handleDisconnect}
-            loading={disconnecting}
-            className="text-[#C0293E]"
-            id="sheets-disconnect-btn"
-          >
-            <Unlink size={14} />
-            Disconnect
-          </Button>
-        )}
-      </div>
-
-      {status?.connected ? (
-        <div className="space-y-3">
-          <div className="bg-[#F0F2F6] rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-[#7B8399]">Spreadsheet ID</span>
-              <span className="text-xs font-mono text-[#0D1B3E] truncate max-w-[200px]">
-                {status.sheetsId}
-              </span>
-            </div>
-            {status.lastSynced && (
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-[#7B8399]">Last synced</span>
-                <span className="text-xs text-[#0D1B3E]">{formatDate(status.lastSynced)}</span>
-              </div>
+    <SectionCard title="Google Sheets">
+      <Async query={query} what="Google Sheets" skeleton={<RowsSkeleton rows={1} />}>
+        {(status) => (
+          <div className="px-4 pb-4 pt-1">
+            {status.connected ? (
+              <>
+                <p className="font-medium">Connected</p>
+                <p className="text-caption text-text-secondary">
+                  {status.lastSyncedAt ? `Last synced ${dayAndTime(status.lastSyncedAt)}` : 'Not synced yet'}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 pointer-coarse:gap-y-3">
+                  <Button type="button" size="sm" variant="secondary" loading={working === 'sync'} disabled={!!working} onClick={() => void handleSync()} id="sync-now-btn">
+                    Sync now
+                  </Button>
+                  {status.sheetsId && (
+                    <a
+                      href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(status.sheetsId)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tap px-2 text-meta font-medium text-link hover:underline"
+                    >
+                      Open spreadsheet
+                    </a>
+                  )}
+                  <Button type="button" size="sm" variant="danger-text" loading={working === 'disconnect'} disabled={!!working} onClick={() => void handleDisconnect()} id="sheets-disconnect-btn">
+                    Disconnect
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <form noValidate onSubmit={handleConnectInitiate} className="space-y-3">
+                <p className="text-text-secondary">Keep a copy of your transactions in your own spreadsheet. Google will ask you to allow this.</p>
+                <Input
+                  id="sheets-id-input"
+                  label="Spreadsheet ID"
+                  hint="The long code between /d/ and /edit in the spreadsheet's address."
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={sheetsId}
+                  error={problem}
+                  onChange={(e) => {
+                    setSheetsId(e.target.value);
+                    setProblem(undefined);
+                  }}
+                />
+                <Button type="submit" variant="secondary" loading={connecting} id="sheets-connect-btn">
+                  Connect
+                </Button>
+              </form>
             )}
           </div>
-          {status.sheetUrl && (
-            <a
-              href={status.sheetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 text-xs text-[#3D7FE8] hover:underline"
-            >
-              <ExternalLink size={12} />
-              Open spreadsheet
-            </a>
-          )}
-        </div>
-      ) : (
-        <form onSubmit={handleConnectInitiate} className="space-y-3">
-          <p className="text-xs text-[#7B8399]">
-            Enter your Google Spreadsheet ID. You will be redirected to Google to authorize access.
-          </p>
-          <Input
-            id="sheets-id-input"
-            label="Spreadsheet ID"
-            placeholder="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"
-            value={sheetsId}
-            onChange={(e) => setSheetsId(e.target.value)}
-            required
-          />
-          <Button type="submit" fullWidth loading={connecting} id="sheets-connect-btn">
-            <RefreshCw size={14} className={connecting ? 'animate-spin' : ''} />
-            Authorize & Connect Sheets
-          </Button>
-        </form>
-      )}
-    </div>
+        )}
+      </Async>
+    </SectionCard>
   );
 }

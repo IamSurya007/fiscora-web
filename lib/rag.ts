@@ -64,22 +64,32 @@ async function authHeaders(): Promise<Record<string, string>> {
   return headers;
 }
 
+/** A failure with a message that can be shown to people as it is. */
+export class RagError extends Error {}
+
+const TIMEOUT_MS = 90_000;
+
 async function ragFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${ragBaseUrl()}${path}`, {
-    ...init,
-    headers: { ...(await authHeaders()), ...(init.headers as Record<string, string> | undefined) },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${ragBaseUrl()}${path}`, {
+      ...init,
+      headers: { ...(await authHeaders()), ...(init.headers as Record<string, string> | undefined) },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+  } catch (err) {
+    if ((err as { name?: string }).name === 'TimeoutError') throw new RagError('Fiscora AI took too long to answer.');
+    throw new RagError(navigator.onLine ? "Couldn't reach Fiscora AI. Check your connection." : "You're offline.");
+  }
 
   if (!res.ok) {
-    const errorBody = await res.json().catch(() => ({}));
-    const message =
-      errorBody.message ||
-      (res.status === 401
-        ? 'Authentication required. Please sign in again.'
-        : res.status === 404
-        ? 'This conversation no longer exists.'
-        : `RAG service error (${res.status})`);
-    throw new Error(Array.isArray(message) ? message.join(', ') : message);
+    if (res.status === 429) throw new RagError('Too many requests. Try again in a minute.');
+    if (res.status === 401) throw new RagError('Your session has ended. Reload the page to sign in again.');
+    if (res.status === 404) throw new RagError('This chat no longer exists.');
+    const body = (await res.json().catch(() => ({}))) as { message?: string | string[] };
+    const message = Array.isArray(body.message) ? body.message.join('. ') : body.message;
+    // Only a mistake the person can fix is worth repeating in the server's words.
+    throw new RagError((res.status < 500 && message) || "Fiscora AI couldn't answer just now.");
   }
 
   if (res.status === 204) return undefined as T;

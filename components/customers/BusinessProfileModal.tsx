@@ -1,72 +1,72 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import api from '@/lib/api';
-import Button from '@/components/ui/Button';
-import Input from '@/components/ui/Input';
+import { useState } from 'react';
+import { Input } from '@/components/ui/Field';
+import { FormFooter, useErrors } from '@/components/ui/form';
 import Modal from '@/components/ui/Modal';
-import toast from 'react-hot-toast';
-import { apiError, GSTIN_REGEX, type BusinessProfile } from '@/lib/ledger';
+import { Async, RowsSkeleton } from '@/components/ui/States';
+import api from '@/lib/api';
+import { GSTIN_REGEX, type BusinessProfile } from '@/lib/ledger';
+import { notify } from '@/lib/notify';
+import { useGet } from '@/lib/useGet';
+import { useSave } from '@/lib/useSave';
 
-export default function BusinessProfileModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
-  const [form, setForm] = useState<BusinessProfile>({ businessName: '', gstin: '', address: '', phone: '' });
-  const [saving, setSaving] = useState(false);
+const fields = ['businessName', 'gstin', 'address', 'phone'] as const;
 
-  useEffect(() => {
-    if (!isOpen) return;
-    api.get<BusinessProfile>('/business-profile')
-      .then((r) => setForm({
-        businessName: r.data.businessName ?? '',
-        gstin: r.data.gstin ?? '',
-        address: r.data.address ?? '',
-        phone: r.data.phone ?? '',
-      }))
-      .catch(() => toast.error('Failed to load business profile'));
-  }, [isOpen]);
+export default function BusinessProfileModal({ onClose }: { onClose: () => void }) {
+  const query = useGet<BusinessProfile>('/business-profile');
+  const [typed, setTyped] = useState<Partial<Record<(typeof fields)[number], string>>>({});
+  const { busy, error, save } = useSave();
+  const { errors, check, clear } = useErrors<'gstin'>();
+  const value = (key: (typeof fields)[number]) => typed[key] ?? query.data?.[key] ?? '';
+  const set = (key: (typeof fields)[number], text: string) => {
+    setTyped((t) => ({ ...t, [key]: text }));
+    if (key === 'gstin') clear('gstin');
+  };
 
-  const gstin = (form.gstin ?? '').trim();
-  const gstinBad = gstin !== '' && !GSTIN_REGEX.test(gstin);
-
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (gstinBad) return;
-    setSaving(true);
-    try {
-      await api.put('/business-profile', {
-        businessName: form.businessName?.trim() || null,
-        gstin: gstin || null,
-        address: form.address?.trim() || null,
-        phone: form.phone?.trim() || null,
-      });
-      toast.success('Business profile saved');
+  const submit = () => {
+    // Saving before the profile has loaded would wipe it.
+    if (!query.data) return;
+    const gstin = value('gstin').trim();
+    if (!check({ gstin: !!gstin && !GSTIN_REGEX.test(gstin) && 'Enter a valid 15-character GSTIN' })) return;
+    void save(async () => {
+      await api.put('/business-profile', Object.fromEntries(fields.map((k) => [k, value(k).trim() || null])));
+      notify.success('Business profile saved');
       onClose();
-    } catch (err) {
-      toast.error(apiError(err, 'Failed to save profile'));
-    } finally {
-      setSaving(false);
-    }
+    });
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Business profile">
-      <form onSubmit={save} className="space-y-4">
-        <Input id="biz-name" label="Business name" value={form.businessName ?? ''} onChange={(e) => setForm({ ...form, businessName: e.target.value })} />
-        <Input
-          id="biz-gstin"
-          label="Your GSTIN"
-          hint="Leave empty if you are not GST-registered. Only registered sellers can charge GST."
-          maxLength={15}
-          value={form.gstin ?? ''}
-          error={gstinBad ? 'Enter a valid 15-character GSTIN' : undefined}
-          onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })}
-        />
-        <Input id="biz-address" label="Address" value={form.address ?? ''} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-        <Input id="biz-phone" label="Phone" inputMode="tel" value={form.phone ?? ''} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-        <div className="flex justify-end gap-2 pt-2">
-          <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={saving} disabled={gstinBad}>Save</Button>
-        </div>
-      </form>
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Business profile"
+      onSubmit={submit}
+      error={error}
+      busy={busy}
+      footer={query.data && <FormFooter id="business-profile-save-btn" label="Save" busy={busy} failed={!!error} />}
+    >
+      <Async query={query} what="your business profile" skeleton={<RowsSkeleton rows={4} />}>
+        {() => (
+          <div className="space-y-3.5">
+            <Input id="biz-name" label="Business name" maxLength={120} value={value('businessName')} onChange={(e) => set('businessName', e.target.value)} />
+            <Input
+              id="biz-gstin"
+              label="Your GSTIN"
+              optional
+              hint="Leave empty if you are not GST-registered. Only registered sellers can charge GST."
+              maxLength={15}
+              spellCheck={false}
+              autoComplete="off"
+              value={value('gstin')}
+              error={errors.gstin}
+              onChange={(e) => set('gstin', e.target.value.toUpperCase())}
+            />
+            <Input id="biz-address" label="Address" maxLength={500} value={value('address')} onChange={(e) => set('address', e.target.value)} />
+            <Input id="biz-phone" label="Phone" type="tel" value={value('phone')} onChange={(e) => set('phone', e.target.value)} />
+          </div>
+        )}
+      </Async>
     </Modal>
   );
 }

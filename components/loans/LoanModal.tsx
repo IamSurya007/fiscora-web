@@ -1,275 +1,168 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import Amount from '@/components/ui/Amount';
+import { Segmented } from '@/components/ui/Choice';
+import { AmountInput, Input, Switch } from '@/components/ui/Field';
+import { DeleteButton, FormFooter, MoreDetails, Pair, useErrors } from '@/components/ui/form';
 import Modal from '@/components/ui/Modal';
-import Input from '@/components/ui/Input';
-import Select from '@/components/ui/Select';
-import Button from '@/components/ui/Button';
 import api from '@/lib/api';
-import toast from 'react-hot-toast';
+import { amountText, parseAmount } from '@/lib/amount';
+import { istDate } from '@/lib/dates';
+import { checkLoan, emptyLoan, loanChanges, loanFormOf, loanPlan, loanPayload, NEVER_ENDS, type LoanErrors, type LoanForm } from '@/lib/loanForm';
+import { notify } from '@/lib/notify';
+import { useCreateOnce, useSave } from '@/lib/useSave';
 import type { Loan } from '@/types';
-import { buildSchedule, computeEmi } from '@/lib/emi';
-import { useFormatINR } from '@/context/HideAmountsContext';
 
-interface LoanFormData {
-  type: 'TAKEN' | 'GIVEN';
-  name: string;
-  principal: string;
-  total: string;
-  repaymentDate: string;
-  notes: string;
-  isEmi: boolean;
-  interestRate: string;
-  tenureMonths: string;
-  emiAmount: string;
-  emiStartDate: string;
-}
+export default function LoanModal({ loan, onClose, onSaved, onDelete }: { loan: Loan | null; onClose: () => void; onSaved: () => void; onDelete?: () => void }) {
+  const [initial] = useState<LoanForm>(() => (loan ? loanFormOf(loan) : emptyLoan()));
+  const [form, setForm] = useState(initial);
+  const { busy, error, save } = useSave();
+  const createOnce = useCreateOnce();
+  const { errors, check, clear } = useErrors<keyof LoanErrors>();
+  const plan = loanPlan(form);
 
-const emptyForm: LoanFormData = {
-  type: 'TAKEN',
-  name: '',
-  principal: '',
-  total: '',
-  repaymentDate: '',
-  notes: '',
-  isEmi: false,
-  interestRate: '',
-  tenureMonths: '',
-  emiAmount: '',
-  emiStartDate: '',
-};
-
-interface LoanModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  loan?: Loan | null;
-}
-
-function formatDateForInput(dateStr?: string | null) {
-  if (!dateStr) return '';
-  return dateStr.slice(0, 10);
-}
-
-export default function LoanModal({ isOpen, onClose, onSuccess, loan }: LoanModalProps) {
-  const formatINR = useFormatINR();
-  const isEdit = !!loan?.id;
-  const [form, setForm] = useState<LoanFormData>(emptyForm);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (loan) {
-      setForm({
-        type: loan.type || 'TAKEN',
-        name: loan.name || '',
-        principal: loan.principal !== undefined ? loan.principal.toString() : '',
-        total: loan.total !== undefined ? loan.total.toString() : '',
-        repaymentDate: formatDateForInput(loan.repaymentDate),
-        notes: loan.notes || '',
-        isEmi: !!loan.isEmi,
-        interestRate: loan.interestRate ? loan.interestRate.toString() : '',
-        tenureMonths: loan.tenureMonths ? loan.tenureMonths.toString() : '',
-        emiAmount: loan.emiAmount ? loan.emiAmount.toString() : '',
-        emiStartDate: formatDateForInput(loan.emiStartDate),
-      });
-    } else {
-      setForm(emptyForm);
-    }
-  }, [loan, isOpen]);
-
-  const principalNum = Number(form.principal) || 0;
-  const rateNum = Number(form.interestRate) || 0;
-  const tenureNum = Math.round(Number(form.tenureMonths) || 0);
-  const emiOverride = Number(form.emiAmount) > 0 ? Number(form.emiAmount) : null;
-  const computedEmi = computeEmi(principalNum, rateNum, tenureNum);
-  const emiSchedule = form.isEmi && form.emiStartDate
-    ? buildSchedule({
-        principal: principalNum,
-        annualRatePercent: rateNum,
-        tenureMonths: tenureNum,
-        startDate: form.emiStartDate,
-        emiOverride,
-      })
-    : [];
-  const emiTotal = Math.round(emiSchedule.reduce((s, r) => s + r.emi, 0) * 100) / 100;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (form.isEmi && (!tenureNum || !form.emiStartDate)) {
-      toast.error('Enter the tenure and first EMI date');
-      return;
-    }
-    setLoading(true);
-    try {
-      const payload = {
-        type: form.type,
-        name: form.name.trim(),
-        principal: Number(form.principal),
-        total: form.isEmi && emiTotal > 0 ? emiTotal : Number(form.total) || Number(form.principal),
-        repaymentDate: form.repaymentDate ? new Date(form.repaymentDate).toISOString() : undefined,
-        notes: form.notes.trim() || undefined,
-        isEmi: form.isEmi,
-        ...(form.isEmi
-          ? {
-              interestRate: rateNum,
-              tenureMonths: tenureNum,
-              emiAmount: emiOverride,
-              emiStartDate: form.emiStartDate,
-              emiDayOfMonth: Number(form.emiStartDate.slice(8, 10)),
-            }
-          : {}),
-      };
-
-      if (isEdit) {
-        await api.patch(`/loans/${loan!.id}`, payload);
-        toast.success('Loan updated!');
-      } else {
-        await api.post('/loans', payload);
-        toast.success('Loan added!');
-      }
-      onSuccess();
-      onClose();
-    } catch {
-      toast.error(isEdit ? 'Failed to update loan' : 'Failed to add loan');
-    } finally {
-      setLoading(false);
-    }
+  const set = <K extends keyof LoanForm>(key: K, value: LoanForm[K]) => {
+    setForm((f) => ({ ...f, [key]: value }));
+    // The interest check depends on all four of these.
+    if (['amount', 'rate', 'months', 'emi'].includes(key)) clear('emi');
+    clear(key as keyof LoanErrors);
   };
 
+  const submit = () => {
+    if (!check(checkLoan(form))) return;
+    void save(async () => {
+      const payload = loanPayload(form);
+      if (loan) {
+        const change = loanChanges(initial, form);
+        if (Object.keys(change).length) await api.patch(`/loans/${loan.id}`, change);
+        notify.success('Loan saved');
+      } else {
+        await createOnce<Loan>('/loans', payload, (saved) => api.patch(`/loans/${saved.id}`, payload));
+        notify.success(`${payload.name} added`);
+      }
+      onSaved();
+      onClose();
+    });
+  };
+
+  const typed = parseAmount(form.amount).value;
+
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={isEdit ? 'Edit Loan' : 'Add Loan'} size="md">
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <Select
-          id="loan-type"
-          label="Type"
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={loan ? 'Edit loan' : 'Add loan'}
+      onSubmit={submit}
+      error={error}
+      busy={busy}
+      dirty={JSON.stringify(form) !== JSON.stringify(initial)}
+      footer={<FormFooter id="loan-submit-btn" label={loan ? 'Save changes' : 'Save'} busy={busy} failed={!!error} />}
+    >
+      <div className="space-y-3.5">
+        <Segmented
+          label="Kind of loan"
           options={[
-            { value: 'TAKEN', label: 'Taken (I owe)' },
-            { value: 'GIVEN', label: 'Given (They owe me)' },
+            { value: 'TAKEN', label: 'I owe' },
+            { value: 'GIVEN', label: 'Owed to me' },
           ]}
           value={form.type}
-          onChange={(e) => setForm({ ...form, type: e.target.value as 'TAKEN' | 'GIVEN' })}
-          required
+          onChange={(type) => set('type', type)}
         />
+        <AmountInput id="loan-principal" label="Amount" large data-autofocus value={form.amount} error={errors.amount} onValue={(v) => set('amount', v)} />
         <Input
           id="loan-name"
-          label="Person / Description"
-          placeholder="e.g. Rahul Singh"
+          label={form.type === 'GIVEN' ? 'Person' : 'Person or lender'}
+          autoCapitalize="words"
+          autoComplete="off"
           value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-          required
+          error={errors.name}
+          onChange={(e) => set('name', e.target.value)}
         />
-        <div className={form.isEmi ? 'grid grid-cols-1 gap-3' : 'grid grid-cols-2 gap-3'}>
-          <Input
-            id="loan-principal"
-            label="Principal (₹)"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="0"
-            value={form.principal}
-            onChange={(e) => setForm({ ...form, principal: e.target.value })}
-            required
-          />
+        <Switch id="loan-is-emi" label="Repaid in monthly EMIs" checked={form.isEmi} onChange={(on) => set('isEmi', on)} />
+
+        {form.isEmi ? (
+          <>
+            <Pair>
+              <Input id="loan-interest-rate" label="Interest, % a year" inputMode="decimal" value={form.rate} error={errors.rate} onChange={(e) => set('rate', e.target.value)} />
+              <Input id="loan-tenure" label="Months" inputMode="numeric" value={form.months} error={errors.months} onChange={(e) => set('months', e.target.value)} />
+            </Pair>
+            <Pair>
+              <Input id="loan-emi-start" label="First EMI" type="date" value={form.emiStart} error={errors.emiStart} onChange={(e) => set('emiStart', e.target.value)} />
+              <AmountInput
+                id="loan-emi-amount"
+                label="EMI"
+                optional
+                placeholder={plan?.computed ? amountText(plan.computed) : ''}
+                value={form.emi}
+                error={errors.emi}
+                onValue={(v) => set('emi', v)}
+              />
+            </Pair>
+            {plan?.neverEnds && !errors.emi && <p className="text-caption text-expense-red">{NEVER_ENDS}</p>}
+            {plan && !plan.neverEnds && (
+              <div role="status" aria-label="What this loan costs" className="rounded-field bg-input-fill px-3 py-2">
+                <dl>
+                  {[
+                    { label: form.type === 'GIVEN' ? 'You will receive' : 'You will repay', value: <Amount value={plan.total} className="font-medium" /> },
+                    { label: 'Of which interest', value: <Amount value={plan.interest} /> },
+                    { label: 'Last EMI', value: plan.last },
+                  ].map((r) => (
+                    <div key={r.label} className="flex flex-wrap justify-between gap-x-3 py-1">
+                      <dt className="text-text-secondary">{r.label}</dt>
+                      <dd>{r.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </>
+        ) : (
+          <Pair>
+            <Input id="loan-interest-rate" label="Interest, % a year" inputMode="decimal" value={form.rate} error={errors.rate} onChange={(e) => set('rate', e.target.value)} />
+            <Input id="loan-repayment-date" label="Repayment date" optional type="date" value={form.due} onChange={(e) => set('due', e.target.value)} />
+          </Pair>
+        )}
+
+        <MoreDetails
+          open={!!loan && (!!form.notes || (!form.isEmi && !!form.total))}
+          hasError={!!(errors.start || errors.emiDay || errors.total)}
+        >
+          <Pair>
+            <Input id="loan-start" label="Start date" type="date" max={istDate(new Date())} value={form.start} error={errors.start} onChange={(e) => set('start', e.target.value)} />
+            {form.isEmi && (
+              <Input
+                id="loan-emi-day"
+                label="EMI day of month"
+                optional
+                inputMode="numeric"
+                placeholder={form.emiStart ? String(Number(form.emiStart.slice(8))) : ''}
+                value={form.emiDay}
+                error={errors.emiDay}
+                onChange={(e) => set('emiDay', e.target.value)}
+              />
+            )}
+          </Pair>
           {!form.isEmi && (
-            <Input
+            <AmountInput
               id="loan-total"
-              label="Total with Interest (₹)"
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="Same as principal if none"
+              label="Total with interest"
+              optional
+              hint={typed ? 'If you agreed on a fixed amount. It is used instead of the rate.' : undefined}
               value={form.total}
-              onChange={(e) => setForm({ ...form, total: e.target.value })}
+              error={errors.total}
+              onValue={(v) => set('total', v)}
             />
           )}
-        </div>
-        <label className="flex items-center gap-2 text-sm text-[#0D1B3E] cursor-pointer select-none">
-          <input
-            id="loan-is-emi"
-            type="checkbox"
-            className="w-4 h-4 accent-[#3D7FE8]"
-            checked={form.isEmi}
-            onChange={(e) => setForm({ ...form, isEmi: e.target.checked })}
-          />
-          Repaid in monthly EMIs
-        </label>
-        {form.isEmi && (
-          <div className="space-y-3 rounded-xl bg-[#F0F2F6] p-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                id="loan-interest-rate"
-                label="Interest Rate (% p.a.)"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder="0"
-                value={form.interestRate}
-                onChange={(e) => setForm({ ...form, interestRate: e.target.value })}
-              />
-              <Input
-                id="loan-tenure"
-                label="Tenure (months)"
-                type="number"
-                min="1"
-                step="1"
-                placeholder="e.g. 24"
-                value={form.tenureMonths}
-                onChange={(e) => setForm({ ...form, tenureMonths: e.target.value })}
-                required
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <Input
-                id="loan-emi-start"
-                label="First EMI Date"
-                type="date"
-                value={form.emiStartDate}
-                onChange={(e) => setForm({ ...form, emiStartDate: e.target.value })}
-                required
-              />
-              <Input
-                id="loan-emi-amount"
-                label="EMI (₹, optional)"
-                type="number"
-                min="0"
-                step="0.01"
-                placeholder={computedEmi > 0 ? computedEmi.toString() : 'Auto'}
-                value={form.emiAmount}
-                onChange={(e) => setForm({ ...form, emiAmount: e.target.value })}
-              />
-            </div>
-            <p className="text-xs text-[#7B8399]">
-              {computedEmi > 0
-                ? `Calculated EMI ${formatINR(computedEmi)}${emiOverride ? ' · using your EMI' : ''}${
-                    emiTotal > 0 ? ` · ${formatINR(emiTotal)} payable over ${emiSchedule.length} months` : ''
-                  }`
-                : 'Enter principal and tenure to calculate the EMI'}
-            </p>
-          </div>
+          <Input id="loan-notes" label="Note" optional value={form.notes} onChange={(e) => set('notes', e.target.value)} />
+        </MoreDetails>
+
+        {loan && onDelete && (
+          <DeleteButton disabled={busy} onClick={onDelete}>
+            Delete loan
+          </DeleteButton>
         )}
-        <Input
-          id="loan-repayment-date"
-          label="Repayment Date"
-          type="date"
-          value={form.repaymentDate}
-          onChange={(e) => setForm({ ...form, repaymentDate: e.target.value })}
-        />
-        <Input
-          id="loan-notes"
-          label="Notes (optional)"
-          placeholder="Any additional info..."
-          value={form.notes}
-          onChange={(e) => setForm({ ...form, notes: e.target.value })}
-        />
-        <div className="flex gap-3 pt-2">
-          <Button variant="ghost" fullWidth onClick={onClose} disabled={loading} type="button">
-            Cancel
-          </Button>
-          <Button type="submit" fullWidth loading={loading} id="loan-submit-btn">
-            {isEdit ? 'Update Loan' : 'Add Loan'}
-          </Button>
-        </div>
-      </form>
+      </div>
     </Modal>
   );
 }

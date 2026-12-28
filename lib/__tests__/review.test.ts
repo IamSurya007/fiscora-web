@@ -28,10 +28,11 @@ describe('review helpers', () => {
       { category: 'A', limit: 100, spent: 50 },
       { category: 'B', limit: 100, available: 200, spent: 150 },
       { category: 'C', limit: 100, spent: 130 },
+      // No limit is no budget, so it cannot be over (CARDS C7).
       { category: 'D', limit: 0, spent: 10 },
     ]);
-    expect(lines.map((l) => [l.category, l.pct])).toEqual([['C', 130], ['D', 100], ['B', 75], ['A', 50]]);
-    expect(over).toBe(2);
+    expect(lines.map((l) => [l.category, l.pct])).toEqual([['C', 130], ['B', 75], ['A', 50]]);
+    expect(over).toBe(1);
   });
 
   it('shortens axis amounts the Indian way', () => {

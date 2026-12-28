@@ -1,154 +1,270 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Fiscora Design System Tokens */
+  /* Fiscora design tokens. The same names and values are used in the mobile app. */
   --color-navy: #0D1B3E;
   --color-page: #ECEEF4;
   --color-card: #FFFFFF;
   --color-input-fill: #F0F2F6;
   --color-active-nav: #EEF1F8;
+  /* Chart series only: too light for text or behind white text. */
   --color-accent: #3D7FE8;
+  /* Field outlines only: too light for text. */
   --color-muted: #7B8399;
   --color-border-light: #E4E7EF;
   --color-expense-red: #C0293E;
   --color-income-green: #1A7A4A;
 
-  /* Font */
-  --font-sans: 'Inter', system-ui, sans-serif;
+  /* Semantic aliases */
+  --color-text-secondary: #5B6480;
+  --color-link: #2460C0;
+  --color-warning-text: #8A5A00;
+  --color-warning-bg: #FFF3E0;
+  --color-danger-bg: #FFEBEE;
+  --color-success-bg: #E8F5E9;
+  --color-row-hover: #F8F9FB;
+  --color-field-border: #7B8399;
 
-  /* Shadows */
-  --shadow-card: 0 1px 3px 0 rgba(13, 27, 62, 0.06), 0 1px 2px -1px rgba(13, 27, 62, 0.06);
-  --shadow-card-hover: 0 4px 12px 0 rgba(13, 27, 62, 0.12);
-  --shadow-modal: 0 20px 60px -10px rgba(13, 27, 62, 0.3);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+
+  /* Type roles */
+  --text-hero: 2rem;
+  --text-hero--line-height: 2.375rem;
+  --text-hero--letter-spacing: -0.04rem;
+  --text-hero--font-weight: 600;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.75rem;
+  --text-title--letter-spacing: -0.01375rem;
+  --text-title--font-weight: 600;
+  --text-heading: 1.0625rem;
+  --text-heading--line-height: 1.5rem;
+  --text-heading--font-weight: 600;
+  --text-stat: 0.9375rem;
+  --text-stat--line-height: 1.25rem;
+  --text-stat--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+
+  --radius-field: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 20px;
+
+  --shadow-float: 0 4px 16px rgba(13, 27, 62, 0.10);
+  --shadow-modal: 0 16px 48px rgba(13, 27, 62, 0.18);
+
+  --ease-app: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
-  * {
-    box-sizing: border-box;
-  }
-
-  html, body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-  }
-
   html {
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    /* Keyboard focus never ends up under the bottom bar. */
+    scroll-padding: 16px 0 96px;
   }
 
   body {
     background-color: var(--color-page);
     color: var(--color-navy);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
-  /* Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+  button:not(:disabled),
+  [role='button'],
+  select,
+  summary {
+    cursor: pointer;
   }
 
-  ::-webkit-scrollbar-track {
-    background: transparent;
+  :focus-visible {
+    outline: 2px solid var(--color-link);
+    outline-offset: 2px;
   }
 
-  ::-webkit-scrollbar-thumb {
+  ::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 1;
+  }
+}
+
+@layer components {
+  .card {
+    min-width: 0;
+    background-color: var(--color-card);
+    border-radius: var(--radius-card);
+  }
+
+  .field {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--color-field-border);
+    border-radius: var(--radius-field);
+    background-color: var(--color-card);
+    color: var(--color-navy);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+
+  /* The main amount of a form. */
+  .field-large {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    height: 56px;
+    padding: 0 0 0 28px;
+    border: 0;
+    border-bottom: 1px solid var(--color-field-border);
+    border-radius: 0;
+    background: none;
+    font-size: 2rem;
+    font-weight: 600;
+    letter-spacing: -0.04rem;
+  }
+
+  .field-large:focus {
+    outline: none;
+    border-bottom: 2px solid var(--color-link);
+  }
+
+  .field-large[aria-invalid='true'] {
+    border-bottom-color: var(--color-expense-red);
+  }
+
+  textarea.field {
+    height: auto;
+    padding: 11px 12px;
+  }
+
+  .field:focus {
+    outline: 2px solid var(--color-link);
+    outline-offset: -1px;
+  }
+
+  /* The calendar button inside a date field is a stop of its own. */
+  .field::-webkit-calendar-picker-indicator:focus-visible {
+    outline: 2px solid var(--color-link);
+    border-radius: 4px;
+  }
+
+  .field[aria-invalid='true'] {
+    border-color: var(--color-expense-red);
+  }
+
+  .field:disabled {
+    opacity: 0.4;
+  }
+
+  /* Rows in a card: hairlines between them start under the row title. */
+  .rows > * {
+    position: relative;
+  }
+
+  .rows > * + *::before {
+    content: '';
+    position: absolute;
+    left: var(--row-inset, 64px);
+    right: 16px;
+    top: 0;
+    height: 1px;
     background: var(--color-border-light);
-    border-radius: 9999px;
   }
 
-  ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-muted);
+  /* An amount on its own line shrinks to 70% before it would be cut off. */
+  .fit {
+    container-type: inline-size;
+  }
+
+  .fit > * {
+    /* Wins over the text-hero, text-title and text-stat classes on the amount itself. */
+    font-size: clamp(var(--fit-size) * 0.7, 100cqi / (var(--chars) * 0.6), var(--fit-size)) !important;
+    white-space: nowrap;
+  }
+
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .skeleton {
+    border-radius: 8px;
+    background: var(--color-border-light);
+    /* Quick replies never flash a skeleton. */
+    animation: skeleton-in 0.2s 0.15s both, skeleton-pulse 1.6s 0.4s ease-in-out infinite;
+  }
+
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-muted) transparent;
   }
 }
 
 @layer utilities {
-  /* Animations */
-  @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  @keyframes skeleton-in { from { opacity: 0; } }
+  @keyframes skeleton-pulse { 50% { opacity: 0.5; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes pop-in { from { opacity: 0; transform: scale(0.98); } }
+  @keyframes sheet-in { from { transform: translateY(100%); } }
+  @keyframes panel-in { from { transform: translateX(24px); opacity: 0; } }
+
+  .animate-fade-in { animation: fade-in 0.2s var(--ease-app); }
+  .animate-pop-in { animation: pop-in 0.2s var(--ease-app); }
+  .animate-sheet-in { animation: sheet-in 0.2s var(--ease-app); }
+  .animate-panel-in { animation: panel-in 0.2s var(--ease-app); }
+
+  .scrollbar-none { scrollbar-width: none; }
+  .scrollbar-none::-webkit-scrollbar { display: none; }
+}
+
+/* Touch: controls stay slim to look at but give the finger 44px. */
+@media (pointer: coarse) {
+  .tap:not(.absolute) { position: relative; }
+
+  .tap::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
   }
 
-  @keyframes slideUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+  /* 16px text stops iOS from zooming into the field. */
+  .field { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-property: opacity !important;
   }
 
-  @keyframes scaleIn {
-    from { opacity: 0; transform: scale(0.95); }
-    to { opacity: 1; transform: scale(1); }
-  }
+  .animate-pop-in, .animate-sheet-in, .animate-panel-in { animation-name: fade-in; }
+  .skeleton { animation: skeleton-in 0.2s 0.15s both; }
+}
 
-  @keyframes slideInRight {
-    from { opacity: 0; transform: translateX(100%); }
-    to { opacity: 1; transform: translateX(0); }
-  }
+@media (forced-colors: active) {
+  .card, .surface { border: 1px solid CanvasText; }
+  .field-large:focus { outline: 2px solid Highlight; }
+  [aria-current='page'], [aria-checked='true'], [aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+}
 
-  @keyframes pulse-soft {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
-  }
+@media print {
+  @page { size: A4; margin: 14mm; }
 
-  .animate-fade-in { animation: fadeIn 0.2s ease-out; }
-  .animate-slide-up { animation: slideUp 0.25s ease-out; }
-  .animate-scale-in { animation: scaleIn 0.2s ease-out; }
-  .animate-slide-in-right { animation: slideInRight 0.3s ease-out; }
-  .animate-pulse-soft { animation: pulse-soft 1.5s ease-in-out infinite; }
-
-  /* Landing page */
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-12px); }
-  }
-
-  .animate-float { animation: float 6s ease-in-out infinite; }
-
-  .landing-grid {
-    background-image:
-      linear-gradient(rgba(13, 27, 62, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(13, 27, 62, 0.05) 1px, transparent 1px);
-    background-size: 56px 56px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000 40%, transparent 100%);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .animate-float { animation: none; }
-  }
-
-  /* Card styles */
-  .card {
-    background-color: var(--color-card);
-    border: 1px solid var(--color-border-light);
-    border-radius: 12px;
-    box-shadow: var(--shadow-card);
-    transition: box-shadow 0.2s ease;
-  }
-
-  .card:hover {
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  /* Input base */
-  .input-base {
-    background-color: var(--color-input-fill);
-    border: 1px solid var(--color-border-light);
-    border-radius: 8px;
-    color: var(--color-navy);
-    font-size: 0.875rem;
-    padding: 0.5rem 0.75rem;
-    width: 100%;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .input-base:focus {
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 3px rgba(61, 127, 232, 0.15);
-  }
-
-  .input-base::placeholder {
-    color: var(--color-muted);
-  }
+  body { background: #fff; }
+  .card { border: 1px solid var(--color-border-light); break-inside: avoid; }
+  .card.print-flow { break-inside: auto; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
 }

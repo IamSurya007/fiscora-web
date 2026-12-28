@@ -28,20 +28,29 @@ const SYSTEM: Category[] = SYSTEM_CATEGORIES.map((c) => ({ ...c, isSystem: true,
 let cache: Category[] | null = null;
 let inflight: Promise<Category[]> | null = null;
 
+/** Another person may sign in from the same tab. */
+export function forgetCategories() {
+  cache = null;
+  inflight = null;
+}
+
 function fetchCategories(): Promise<Category[]> {
   if (cache) return Promise.resolve(cache);
   if (!inflight) {
-    inflight = api
+    const request: Promise<Category[]> = api
       .get('/categories')
       .then((res) => {
         const list = res.data?.categories as Category[] | undefined;
-        cache = Array.isArray(list) && list.length > 0 ? list : SYSTEM;
-        return cache;
+        const found = Array.isArray(list) && list.length > 0 ? list : SYSTEM;
+        // Dropped meanwhile (someone signed out): not to be kept for the next person.
+        if (inflight === request) cache = found;
+        return found;
       })
       .catch(() => SYSTEM)
       .finally(() => {
-        inflight = null;
+        if (inflight === request) inflight = null;
       });
+    inflight = request;
   }
   return inflight;
 }

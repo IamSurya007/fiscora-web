@@ -1,82 +1,56 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
-import Sidebar from '@/components/layout/Sidebar';
-import Navbar from '@/components/layout/Navbar';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AiPanelContext } from '@/components/layout/AiPanelContext';
+import BottomBar from '@/components/layout/BottomBar';
+import PageSkeleton from '@/components/layout/PageSkeleton';
+import Sidebar from '@/components/layout/Sidebar';
+import ConfirmHost from '@/components/ui/ConfirmHost';
+import { useAuth } from '@/context/AuthContext';
+import { loginPath } from '@/lib/session';
 
-// The floating AI advisor (and its markdown renderer) isn't needed for first paint.
-const RagChatWidget = dynamic(() => import('@/components/ai/RagChatWidget'), { ssr: false });
-import { X } from 'lucide-react';
+// The AI panel (and its markdown renderer) is only fetched when first opened.
+const AiPanel = dynamic(() => import('@/components/ai/AiPanel'), { ssr: false });
 
-export default function DashboardLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function DashboardLayout({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [ai, setAi] = useState({ open: false, opened: false });
 
   useEffect(() => {
     // AuthContext keeps the proxy's session cookie in step with the user.
-    if (!loading && !user) router.replace('/login');
+    if (!loading && !user) router.replace(loginPath());
   }, [user, loading, router]);
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-[#ECEEF4]">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 bg-[#3D7FE8] rounded-2xl animate-pulse" />
-          <p className="text-sm text-[#7B8399]">Loading Fiscora...</p>
-        </div>
-      </div>
-    );
-  }
+  const show = useCallback(() => setAi({ open: true, opened: true }), []);
+  const hide = useCallback(() => setAi((s) => ({ ...s, open: false })), []);
+  const panel = useMemo(() => ({ open: ai.open, show }), [ai.open, show]);
 
-  if (!user) return null;
+  if (!loading && !user) return null;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#ECEEF4] relative print:block print:h-auto print:overflow-visible print:bg-white">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex flex-shrink-0 print:hidden">
+    <AiPanelContext.Provider value={panel}>
+      <a
+        href="#content"
+        className="fixed left-4 top-4 z-80 -translate-y-20 rounded-full bg-navy px-4 py-2 font-medium text-white focus:translate-y-0 print:hidden"
+      >
+        Skip to content
+      </a>
+      <div className="flex min-h-dvh print:block">
         <Sidebar />
-      </div>
-
-      {/* Mobile Sidebar Overlay */}
-      {mobileNavOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-[#0D1B3E]/60 backdrop-blur-sm animate-fade-in"
-            onClick={() => setMobileNavOpen(false)}
-          />
-          {/* Drawer */}
-          <div className="relative h-full animate-slide-up">
-            <Sidebar onNavClick={() => setMobileNavOpen(false)} />
-            <button
-              onClick={() => setMobileNavOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-colors"
-              aria-label="Close navigation"
-            >
-              <X size={18} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Main content */}
-      <div className="flex flex-col flex-1 overflow-hidden print:block print:overflow-visible">
-        <div className="print:hidden"><Navbar onMenuClick={() => setMobileNavOpen(true)} /></div>
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 print:overflow-visible print:p-0">
-          {children}
+        <main
+          id="content"
+          tabIndex={-1}
+          className="min-w-0 flex-1 px-4 pb-24 pt-2 outline-none md:px-6 lg:pb-8 lg:pt-4 print:p-0"
+        >
+          <div className="mx-auto max-w-[1120px]">{loading ? <PageSkeleton /> : children}</div>
         </main>
       </div>
-
-      {/* Floating Fiscora AI RAG Advisor */}
-      <div className="print:hidden"><RagChatWidget /></div>
-    </div>
+      <BottomBar />
+      {ai.opened && user && <AiPanel open={ai.open} onClose={hide} />}
+      <ConfirmHost />
+    </AiPanelContext.Provider>
   );
 }

@@ -3,7 +3,7 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
 import { HideAmountsProvider } from '@/context/HideAmountsContext';
-import { Toaster } from 'react-hot-toast';
+import Toasts from '@/components/layout/Toasts';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -28,35 +28,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={inter.variable}>
-      <body className="font-sans antialiased">
+      <body className="font-sans">
         <AuthProvider>
           <HideAmountsProvider>{children}</HideAmountsProvider>
-          <Toaster
-            position="top-right"
-            toastOptions={{
-              duration: 4000,
-              style: {
-                background: '#0D1B3E',
-                color: '#fff',
-                fontSize: '0.875rem',
-                borderRadius: '10px',
-                padding: '12px 16px',
-                boxShadow: '0 8px 24px rgba(13,27,62,0.25)',
-              },
-              success: {
-                iconTheme: {
-                  primary: '#1A7A4A',
-                  secondary: '#fff',
-                },
-              },
-              error: {
-                iconTheme: {
-                  primary: '#C0293E',
-                  secondary: '#fff',
-                },
-              },
-            }}
-          />
+          <Toasts />
         </AuthProvider>
       </body>
     </html>

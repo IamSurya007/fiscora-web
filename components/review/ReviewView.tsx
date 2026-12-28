@@ -2,67 +2,51 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ArrowDownRight, ArrowUpRight, BarChart3 } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { ChartTable } from '@/components/charts/parts';
+import Amount, { HeroAmount } from '@/components/ui/Amount';
+import { buttonClass } from '@/components/ui/Button';
+import { Row, Rows, SectionCard } from '@/components/ui/Card';
 import ProgressBar from '@/components/ui/ProgressBar';
-import { useFormatINR } from '@/context/HideAmountsContext';
-import { formatDate } from '@/lib/formatters';
+import { EmptyState, ErrorState, Skeleton } from '@/components/ui/States';
+import { useFormatINR, useHideAmounts } from '@/context/HideAmountsContext';
+import { shortDay } from '@/lib/dates';
 import { budgetSummary, comparisonLabel, monthLabel, projectedSpend, type BudgetLine, type MonthReview } from '@/lib/review';
 
-const loading = () => <Skeleton className="h-52 w-full" />;
+const loading = () => <Skeleton className="h-55 w-full" />;
 const DailySpendChart = dynamic(() => import('./ReviewCharts').then((m) => m.DailySpendChart), { ssr: false, loading });
 const TrendChart = dynamic(() => import('./ReviewCharts').then((m) => m.TrendChart), { ssr: false, loading });
 
-function Change({ pct, against, goodWhenDown }: { pct: number | null; against: string; goodWhenDown?: boolean }) {
-  if (pct === null) return <span className="text-xs text-[#5B6480]">nothing in {against} to compare</span>;
-  if (pct === 0) {
-    return <span className="inline-flex items-center gap-1 text-xs text-[#5B6480]"><Minus size={14} /> same as {against}</span>;
-  }
-  const up = pct > 0;
-  const good = goodWhenDown ? !up : up;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
+function Change({ pct, against }: { pct: number | null; against: string }) {
+  if (pct === null) return <>Nothing in {against} to compare</>;
+  if (pct === 0) return <>Same as {against}</>;
+  const Icon = pct > 0 ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={`inline-flex items-center text-xs font-medium ${good ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}`}>
-      <Icon size={14} aria-hidden /> {Math.abs(pct)}% {up ? 'more' : 'less'} than {against}
+    <span className="inline-flex items-center gap-0.5">
+      <Icon size={14} aria-hidden className="shrink-0" /> {Math.abs(pct)}% {pct > 0 ? 'more' : 'less'} than {against}
     </span>
   );
 }
 
-function Section({ title, note, children, className = '' }: { title: string; note?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`card p-5 break-inside-avoid ${className}`}>
-      <h2 className="text-sm font-semibold text-[#0D1B3E]">{title}</h2>
-      {note && <p className="text-xs text-[#5B6480] mt-0.5">{note}</p>}
-      <div className="mt-4">{children}</div>
-    </section>
-  );
-}
+const Figure = ({ label, value, note }: { label: string; value: number; note: ReactNode }) => (
+  <div className="min-w-0">
+    <p className="text-caption text-text-secondary">{label}</p>
+    <HeroAmount value={value} size="title" />
+    <p className="text-caption text-text-secondary">{note}</p>
+  </div>
+);
 
-/** The chart's numbers as text, for screen readers and anyone who prefers a table. */
-function Numbers({ head, rows }: { head: string[]; rows: string[][] }) {
-  return (
-    <details className="mt-3 text-xs text-[#5B6480] print:hidden">
-      <summary className="cursor-pointer hover:text-[#0D1B3E]">Show as a table</summary>
-      <div className="mt-2 max-h-56 overflow-y-auto">
-        <table className="w-full tabular-nums">
-          <thead>
-            <tr>{head.map((h, i) => <th key={h} scope="col" className={`py-1 font-medium ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r[0]} className="border-t border-[#E4E7EF]">
-                {r.map((c, i) => <td key={i} className={`py-1 text-[#0D1B3E] ${i ? 'text-right' : ''}`}>{c}</td>)}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
-export default function ReviewView({ data, budgets }: { data: MonthReview; budgets: BudgetLine[] }) {
+export default function ReviewView({
+  data, budgets, budgetsFailed, onRetryBudgets,
+}: {
+  data: MonthReview;
+  budgets: BudgetLine[];
+  budgetsFailed?: boolean;
+  onRetryBudgets: () => void;
+}) {
   const formatINR = useFormatINR();
+  const { hidden } = useHideAmounts();
   const against = comparisonLabel(data);
   const inProgress = data.comparedWith === 'sameDays';
   const projected = projectedSpend(data);
@@ -72,127 +56,137 @@ export default function ReviewView({ data, budgets }: { data: MonthReview; budge
 
   if (data.transactionCount === 0) {
     return (
-      <div className="card p-10 text-center">
-        <p className="text-sm font-semibold text-[#0D1B3E]">Nothing to review for {monthLabel(data.month)}</p>
-        <p className="text-sm text-[#5B6480] mt-1">Income and spending you add will show up here.</p>
-        <Link href="/expenses" className="inline-block mt-4 text-sm font-semibold text-[#2460C0] hover:underline">Go to expenses</Link>
+      <div className="card">
+        <EmptyState icon={BarChart3} action={<Link href="/expenses" className={buttonClass('secondary', 'sm')}>Go to Transactions</Link>}>
+          Nothing to review for {monthLabel(data.month)}. Income and spending you add will show up here.
+        </EmptyState>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="card p-5">
-          <p className="text-xs text-[#5B6480]">Spent</p>
-          <p className="text-2xl font-bold text-[#0D1B3E] mt-1 [overflow-wrap:anywhere]">{formatINR(data.spent)}</p>
-          <Change pct={data.spentChangePct} against={against} goodWhenDown />
-        </div>
-        <div className="card p-5">
-          <p className="text-xs text-[#5B6480]">Income</p>
-          <p className="text-2xl font-bold text-[#0D1B3E] mt-1 [overflow-wrap:anywhere]">{formatINR(data.income)}</p>
-          <Change pct={data.incomeChangePct} against={against} />
-        </div>
-        <div className="card p-5">
-          <p className="text-xs text-[#5B6480]">{data.net >= 0 ? 'Saved' : 'Overspent'}</p>
-          <p className={`text-2xl font-bold mt-1 [overflow-wrap:anywhere] ${data.net >= 0 ? 'text-[#1A7A4A]' : 'text-[#C0293E]'}`}>
-            {formatINR(Math.abs(data.net))}
+    <div className="space-y-3 md:space-y-4">
+      <section aria-label="Totals" className="card grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
+        <Figure label="Spent" value={data.spent} note={<Change pct={data.spentChangePct} against={against} />} />
+        <Figure label="Income" value={data.income} note={<Change pct={data.incomeChangePct} against={against} />} />
+        <Figure
+          label={data.net >= 0 ? 'Saved' : 'Over income by'}
+          value={Math.abs(data.net)}
+          note={data.savingsRate === null ? 'No income recorded' : data.net >= 0 ? `${data.savingsRate}% of income` : 'More than you earned'}
+        />
+      </section>
+
+      <SectionCard title="What changed">
+        <div className="space-y-1.5 px-4 pb-4 pt-1">
+          {projected !== null && (
+            <p>
+              If the days left are typical, you will spend about <Amount value={projected} className="font-medium" /> this month.
+            </p>
+          )}
+          {up && (
+            <p>
+              <b className="font-medium">{up.name}</b> rose the most: <Amount value={up.spent} />, which is <Amount value={up.change} /> more than {against}.
+            </p>
+          )}
+          {down && (
+            <p>
+              <b className="font-medium">{down.name}</b> fell the most: <Amount value={down.spent} />, which is <Amount value={Math.abs(down.change)} /> less than {against}.
+            </p>
+          )}
+          <p>
+            You spent nothing on {data.noSpendDays} of {data.daysElapsed} days{inProgress ? ' so far' : ''}, across {data.transactionCount} transaction
+            {data.transactionCount === 1 ? '' : 's'}.
           </p>
-          <p className="text-xs text-[#5B6480]">
-            {data.savingsRate === null ? 'no income recorded' : data.net >= 0 ? `${data.savingsRate}% of income` : 'more than you earned'}
-          </p>
         </div>
-      </div>
+      </SectionCard>
 
-      <div className="card p-5 text-sm text-[#0D1B3E] space-y-1.5">
-        {projected !== null && (
-          <p>If the days left are typical, you will spend about <strong>{formatINR(projected)}</strong> this month.</p>
-        )}
-        {up && (
-          <p><strong>{up.name}</strong> rose the most: {formatINR(up.spent)}, which is {formatINR(up.change)} more than {against}.</p>
-        )}
-        {down && (
-          <p><strong>{down.name}</strong> fell the most: {formatINR(down.spent)}, which is {formatINR(Math.abs(down.change))} less than {against}.</p>
-        )}
-        <p>
-          You spent nothing on <strong>{data.noSpendDays}</strong> of {data.daysElapsed} days{inProgress ? ' so far' : ''}, across{' '}
-          {data.transactionCount} transaction{data.transactionCount === 1 ? '' : 's'}.
-        </p>
-      </div>
+      <div className="grid grid-cols-1 items-start gap-3 md:gap-4 lg:grid-cols-2">
+        <SectionCard title="Spending by day">
+          <div className="px-4 pb-4">
+            <DailySpendChart review={data} />
+            <ChartTable
+              head={['Day', 'Spent']}
+              rows={[
+                ...data.daily.slice(0, data.daysElapsed).map((d) => [String(d.day), formatINR(d.spent)]),
+                ['Average', formatINR(Math.round(data.dailyAverage))],
+              ]}
+            />
+          </div>
+        </SectionCard>
+        <SectionCard title="Last six months">
+          <div className="px-4 pb-4">
+            <TrendChart review={data} />
+            {inProgress && <p className="mt-2 text-caption text-text-secondary">{monthLabel(data.month, 'short')} is still in progress.</p>}
+            <ChartTable
+              head={['Month', 'Income', 'Spent']}
+              rows={data.trend.map((t) => [monthLabel(t.month), formatINR(t.income), formatINR(t.spent)])}
+            />
+          </div>
+        </SectionCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <Section title="Spending by day" note={monthLabel(data.month)}>
-          <DailySpendChart review={data} />
-          <Numbers
-            head={['Day', 'Spent']}
-            rows={[
-              ...data.daily.slice(0, data.daysElapsed).map((d) => [String(d.day), formatINR(d.spent)]),
-              ['Average', formatINR(Math.round(data.dailyAverage))],
-            ]}
-          />
-        </Section>
-        <Section title="Last six months" note={inProgress ? `${monthLabel(data.month, 'short')} is still in progress` : undefined}>
-          <TrendChart review={data} />
-          <Numbers
-            head={['Month', 'Income', 'Spent']}
-            rows={data.trend.map((t) => [monthLabel(t.month), formatINR(t.income), formatINR(t.spent)])}
-          />
-        </Section>
-
-        <Section title="Where it went" note={`Change is against ${against}`}>
-          <ul className="space-y-3">
+        <SectionCard title="Where it went">
+          <ul className="space-y-3 px-4 pb-4 pt-1">
             {data.topCategories.map((c) => (
               <li key={c.categoryId}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className="truncate text-[#0D1B3E]">{c.name}</span>
-                  <span className="shrink-0 font-semibold text-[#0D1B3E]">{formatINR(c.spent)}</span>
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="truncate font-medium">{c.name}</span>
+                  <Amount value={c.spent} className="font-medium" />
                 </div>
-                <div className="mt-1 h-2" aria-hidden>
-                  <div className="h-full rounded-r bg-[#3D7FE8]" style={{ width: `${(c.spent / top) * 100}%` }} />
-                </div>
-                <p className="mt-1 text-xs text-[#5B6480]">
+                <ProgressBar className="my-1.5" label={`${c.name}, compared with the largest category`} value={(c.spent / top) * 100} hideValue={hidden} />
+                <p className="text-caption text-text-secondary">
                   {c.share}% of spending
-                  {c.prevSpent === 0 ? ' · new' : c.change !== 0 && ` · ${formatINR(Math.abs(c.change))} ${c.change > 0 ? 'more' : 'less'}`}
+                  {c.prevSpent === 0
+                    ? ', new'
+                    : c.change !== 0 && (
+                        <>
+                          , <Amount value={Math.abs(c.change)} /> {c.change > 0 ? 'more' : 'less'} than {against}
+                        </>
+                      )}
                 </p>
               </li>
             ))}
-            {data.topCategories.length === 0 && <li className="text-sm text-[#5B6480]">No spending this month.</li>}
+            {data.topCategories.length === 0 && <li className="text-text-secondary">No spending this month.</li>}
           </ul>
-        </Section>
+        </SectionCard>
 
-        <div className="space-y-4">
-          {lines.length > 0 && (
-            <Section title="Budgets" note={over ? `${over} of ${lines.length} over budget` : `All ${lines.length} within budget`}>
-              <ul className="space-y-3">
-                {lines.map((b) => (
-                  <li key={b.categoryId ?? b.category}>
-                    <div className="flex items-baseline justify-between gap-3 text-sm">
-                      <span className="truncate text-[#0D1B3E]">{b.category}</span>
-                      <span className="shrink-0 text-xs text-[#5B6480]">
-                        <strong className="text-[#0D1B3E]">{formatINR(b.spent)}</strong> of {formatINR(b.available)}
-                        {b.spent > b.available ? ' · over' : ''}
-                      </span>
-                    </div>
-                    <ProgressBar value={b.pct} status={b.spent > b.available ? 'exceeded' : b.pct >= 80 ? 'warning' : 'ok'} />
-                  </li>
-                ))}
-              </ul>
-            </Section>
+        <div className="space-y-3 md:space-y-4">
+          {budgetsFailed && (
+            <SectionCard title="Budgets">
+              <ErrorState what="your budgets" onRetry={onRetryBudgets} />
+            </SectionCard>
           )}
-          <Section title="Biggest purchases">
-            <ul className="divide-y divide-[#E4E7EF]">
+          {lines.length > 0 && (
+            <SectionCard
+              title="Budgets"
+              action={<span className="text-caption">{over ? `${over} of ${lines.length} over budget` : `All ${lines.length} within budget`}</span>}
+            >
+              <ul className="space-y-3 px-4 pb-4 pt-1">
+                {lines.map((b) => {
+                  const isOver = b.spent > b.available;
+                  return (
+                    <li key={b.categoryId ?? b.category}>
+                      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span className="min-w-0 truncate font-medium">{b.category}</span>
+                        <span className="text-caption text-text-secondary">
+                          <Amount value={b.spent} /> of <Amount value={b.available} />
+                          {isOver && <span className="text-expense-red">, over</span>}
+                        </span>
+                      </div>
+                      <ProgressBar label={`${b.category}, share of budget used`} value={b.pct} over={isOver} hideValue={hidden} />
+                    </li>
+                  );
+                })}
+              </ul>
+            </SectionCard>
+          )}
+          <SectionCard title="Biggest purchases">
+            <Rows plain>
               {data.biggest.map((b) => (
-                <li key={b.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 text-sm">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[#0D1B3E]">{b.merchant}</span>
-                    <span className="text-xs text-[#5B6480]">{formatDate(b.date)} · {b.category}</span>
-                  </span>
-                  <span className="shrink-0 font-semibold text-[#0D1B3E]">{formatINR(b.amount)}</span>
-                </li>
+                <Row key={b.id} title={b.merchant} caption={`${b.category}, ${shortDay(b.date)}`} value={<Amount value={b.amount} />} />
               ))}
-              {data.biggest.length === 0 && <li className="text-sm text-[#5B6480]">No purchases this month.</li>}
-            </ul>
-          </Section>
+            </Rows>
+            {data.biggest.length === 0 && <p className="px-4 pb-4 pt-1 text-text-secondary">No purchases this month.</p>}
+          </SectionCard>
         </div>
       </div>
     </div>

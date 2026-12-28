@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { Globe, IndianRupee, Mail, MapPin, MessageCircle, Phone, UserPlus } from 'lucide-react';
+import { ChevronRight, Globe, IndianRupee, Mail, MapPin, MessageCircle, Phone, UserPlus } from 'lucide-react';
 import CardFace from '@/components/card/CardFace';
 import { cardPath, cardTitle, mapsLink, safeWebsite, upiLink, whatsappLink } from '@/lib/card';
 import { getCard } from './getCard';
@@ -23,9 +23,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-const action =
-  'flex items-center gap-3 rounded-xl border border-[#E4E7EF] bg-white px-4 py-3 text-sm font-medium text-[#0D1B3E] hover:bg-[#EEF1F8] focus:outline-none focus:ring-2 focus:ring-[#3D7FE8]';
-
 /** A published business card. Public: anyone with the link can open it. */
 export default async function PublicCardPage({ params }: Props) {
   const { slug } = await params;
@@ -39,33 +36,46 @@ export default async function PublicCardPage({ params }: Props) {
     card.email && { href: `mailto:${card.email}`, label: 'Email', icon: Mail },
     website && { href: website, label: 'Website', icon: Globe, external: true },
     card.address && { href: mapsLink(card.address), label: 'Directions', icon: MapPin, external: true },
-    card.upiId && { href: upiLink(card), label: 'Pay by UPI', icon: IndianRupee },
-  ].filter((l) => !!l);
+    // The card above does not show the UPI ID.
+    card.upiId && { href: upiLink(card), label: 'Pay by UPI', detail: `UPI ID: ${card.upiId}`, icon: IndianRupee },
+  ]
+    .filter((l) => !!l)
+    .map((l) => ({ detail: undefined, external: false, ...l }));
 
   return (
-    <main className="min-h-screen flex flex-col items-center px-4 py-10">
-      <div className="w-full max-w-md space-y-4">
+    <main className="flex min-h-dvh flex-col items-center px-4 py-8">
+      <div className="w-full max-w-md space-y-3">
         <h1 className="sr-only">{cardTitle(card)}</h1>
         <CardFace card={card} />
         {/* A real file response: iPhone ignores script-made downloads of contacts. */}
         <a
           href={`${cardPath(slug)}/contact`}
-          className="flex items-center justify-center gap-2 rounded-xl bg-[#2460C0] px-4 py-3 text-sm font-semibold text-white hover:bg-[#1D4FAE] focus:outline-none focus:ring-2 focus:ring-[#3D7FE8] focus:ring-offset-2"
+          className="flex h-11 items-center justify-center gap-2 rounded-full bg-navy px-4 font-medium text-white"
         >
-          <UserPlus size={17} aria-hidden /> Save to contacts
+          <UserPlus size={16} aria-hidden /> Save to contacts
         </a>
-        <div className="grid grid-cols-2 gap-3">
-          {links.map(({ href, label, icon: Icon, external }) => (
-            <a key={label} href={href} className={action} {...(external && { target: '_blank', rel: 'noopener noreferrer nofollow' })}>
-              <Icon size={17} className="text-[#3D7FE8] shrink-0" aria-hidden /> {label}
-            </a>
-          ))}
-        </div>
-        {card.upiId && (
-          <p className="text-center text-xs text-[#5B6480] [overflow-wrap:anywhere]">UPI ID: {card.upiId}</p>
+        {links.length > 0 && (
+          <ul className="card rows [--row-inset:46px]">
+            {links.map(({ href, label, detail, icon: Icon, external }) => (
+              <li key={label}>
+                <a
+                  href={href}
+                  className="flex min-h-13 items-center gap-3 rounded-card px-4 py-2 hover:bg-row-hover focus-visible:-outline-offset-2"
+                  {...(external && { target: '_blank', rel: 'noopener noreferrer nofollow' })}
+                >
+                  <Icon size={18} className="shrink-0 text-text-secondary" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{label}</span>
+                    {detail && <span className="block text-caption text-text-secondary wrap-anywhere">{detail}</span>}
+                  </span>
+                  <ChevronRight size={16} className="shrink-0 text-text-secondary" aria-hidden />
+                </a>
+              </li>
+            ))}
+          </ul>
         )}
-        <p className="pt-6 text-center text-xs text-[#5B6480]">
-          Made with <Link href="/" className="font-semibold text-[#2460C0] hover:underline">Fiscora</Link>
+        <p className="pt-4 text-center text-caption text-text-secondary">
+          Made with <Link href="/" className="font-medium text-link underline">Fiscora</Link>
         </p>
       </div>
     </main>
