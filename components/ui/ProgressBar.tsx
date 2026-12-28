@@ -1,49 +1,41 @@
 import clsx from 'clsx';
 
 interface ProgressBarProps {
-  value: number; // 0-100
-  status?: 'ok' | 'warning' | 'exceeded';
+  /** Per cent; the bar never passes its track. */
+  value: number;
+  label: string;
+  over?: boolean;
+  /** Leaves the figure out for screen readers, when amounts are hidden. */
+  hideValue?: boolean;
+  /** Per cent of the way along for a small line, such as today in a month. */
+  mark?: number;
   className?: string;
-  showLabel?: boolean;
-  animated?: boolean;
 }
 
-const colorMap = {
-  ok: 'bg-[#3D7FE8]',
-  warning: 'bg-amber-500',
-  exceeded: 'bg-[#C0293E]',
-};
-
-export default function ProgressBar({
-  value,
-  status = 'ok',
-  className,
-  showLabel = false,
-  animated = true,
-}: ProgressBarProps) {
-  const clamped = Math.min(100, Math.max(0, value));
-
+export default function ProgressBar({ value, label, over, hideValue, mark, className }: ProgressBarProps) {
+  const width = Math.min(100, Math.max(0, Number.isFinite(value) ? value : 0));
+  const bar = (
+    <div
+      {...(hideValue
+        ? { 'aria-hidden': true }
+        : { role: 'progressbar', 'aria-label': label, 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(width) })}
+      className={clsx('h-1.5 overflow-hidden rounded-full bg-border-light', mark === undefined && className)}
+    >
+      {!hideValue && width > 0 && <div className={clsx('h-full rounded-full', over ? 'bg-expense-red' : 'bg-navy')} style={{ width: `${width}%`, minWidth: 2 }} />}
+    </div>
+  );
+  if (mark === undefined) return bar;
   return (
-    <div className={clsx('w-full', className)}>
-      <div className="flex justify-between items-center mb-1">
-        {showLabel && (
-          <span className="text-xs font-medium text-[#7B8399]">{clamped.toFixed(0)}%</span>
-        )}
-      </div>
-      <div className="w-full h-2 bg-[#E4E7EF] rounded-full overflow-hidden">
-        <div
-          className={clsx(
-            'h-full rounded-full transition-all duration-700 ease-out',
-            colorMap[status],
-            animated && 'transition-[width]'
-          )}
-          style={{ width: `${clamped}%` }}
-          role="progressbar"
-          aria-valuenow={clamped}
-          aria-valuemin={0}
-          aria-valuemax={100}
+    <div className={clsx('relative', className)}>
+      {bar}
+      {!hideValue && (
+        <span
+          aria-hidden
+          data-today
+          style={{ left: `${mark}%` }}
+          className="absolute top-1/2 box-content h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-card bg-text-secondary bg-clip-padding"
         />
-      </div>
+      )}
     </div>
   );
 }

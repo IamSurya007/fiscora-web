@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
- * Fades and lifts its children in the first time they scroll into view.
+ * Fades its children in the first time they scroll into view.
  * Content is visible without JavaScript, and motion is skipped when the
  * visitor asks for reduced motion.
  */
@@ -43,8 +43,8 @@ export default function Reveal({
   return (
     <div
       ref={ref}
-      className={`${className} transition-all duration-700 ease-out ${
-        state === 'hidden' ? 'opacity-0 translate-y-6' : 'opacity-100 translate-y-0'
+      className={`${className} transition-opacity duration-500 ${
+        state === 'hidden' ? 'opacity-0' : 'opacity-100'
       }`}
       style={{ transitionDelay: state === 'shown' ? `${delay}ms` : undefined }}
     >

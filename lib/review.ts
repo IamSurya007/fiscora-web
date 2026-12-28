@@ -81,6 +81,8 @@ export function projectedSpend(r: Pick<MonthReview, 'comparedWith' | 'daysElapse
 
 export function budgetSummary(budgets: BudgetLine[]) {
   const lines = budgets
+    // A limit of 0 means there is no budget to be over.
+    .filter((b) => b.limit > 0)
     .map((b) => {
       const available = b.available ?? b.limit;
       return { ...b, available, pct: available > 0 ? Math.round((b.spent / available) * 100) : b.spent > 0 ? 100 : 0 };

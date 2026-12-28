@@ -1,296 +1,233 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { Segmented } from '@/components/ui/Choice';
+import { AmountInput, Input, Select } from '@/components/ui/Field';
+import { DeleteButton, FormFooter, MoreDetails, Pair, useErrors } from '@/components/ui/form';
 import Modal from '@/components/ui/Modal';
-import Input from '@/components/ui/Input';
-import Select from '@/components/ui/Select';
-import Button from '@/components/ui/Button';
 import api from '@/lib/api';
-import toast from 'react-hot-toast';
+import { amountText, parseAmount, parseOptionalAmount } from '@/lib/amount';
+import {
+  checkInvestment, emptyInvestment, hasCurrentValue, investmentChanges, investmentFormOf, investmentPayload, paidMonthly, rdMaturity,
+  type InvestmentErrors, type InvestmentForm,
+} from '@/lib/investmentForm';
+import { addMonths, investmentTitle, investmentTypes, isFund } from '@/lib/investments';
+import { notify } from '@/lib/notify';
+import { useCreateOnce, useSave } from '@/lib/useSave';
 import type { Investment } from '@/types';
 
-const typeOptions = [
-  { value: 'RD', label: 'Recurring Deposit (RD)' },
-  { value: 'SIP', label: 'SIP' },
-  { value: 'MF', label: 'Mutual Fund (MF)' },
-  { value: 'FD', label: 'Fixed Deposit (FD)' },
-  { value: 'PPF', label: 'PPF' },
-  { value: 'OTHER', label: 'Other' },
-];
-
-interface InvestmentModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  onSuccess: () => void;
-  investment?: Investment | null;
-}
-
-function calcRDMaturity(monthly: number, months: number, rate: number): number {
-  if (!monthly || !months || !rate) return 0;
-  const r = rate / 100 / 4;
-  const n = months / 3;
-  return Math.round((monthly * (Math.pow(1 + r, n) - 1)) / (1 - Math.pow(1 + r, -1 / 3)));
-}
-
-function formatDateForInput(dateStr?: string) {
-  if (!dateStr) return '';
-  return dateStr.slice(0, 10);
-}
-
 export default function InvestmentModal({
-  isOpen,
-  onClose,
-  onSuccess,
-  investment,
-}: InvestmentModalProps) {
-  const isEdit = !!investment?.id;
-  const [form, setForm] = useState({
-    type: 'RD',
-    name: '',
-    monthlyAmount: '',
-    principal: '',
-    durationMonths: '',
-    interestRate: '',
-    startDate: '',
-    maturityDate: '',
-    maturityAmount: '',
-    currentValue: '',
-    institution: '',
-  });
-  const [loading, setLoading] = useState(false);
+  investment, onClose, onSaved, onDelete,
+}: {
+  investment: Investment | null;
+  onClose: () => void;
+  onSaved: () => void;
+  onDelete?: () => void;
+}) {
+  const [initial] = useState<InvestmentForm>(() => (investment ? investmentFormOf(investment) : emptyInvestment()));
+  const [form, setForm] = useState(initial);
+  const { busy, error, save } = useSave();
+  const createOnce = useCreateOnce();
+  const { errors, check, clear } = useErrors<keyof InvestmentErrors>();
+  const fund = isFund(form.type);
+  const rd = form.type === 'RD';
 
-  useEffect(() => {
-    if (investment) {
-      setForm({
-        type: investment.type || 'RD',
-        name: investment.name || '',
-        monthlyAmount: investment.monthlyAmount !== undefined ? investment.monthlyAmount.toString() : '',
-        principal: investment.principal !== undefined ? investment.principal.toString() : '',
-        durationMonths: investment.durationMonths !== undefined ? investment.durationMonths.toString() : '',
-        interestRate: investment.interestRate !== undefined ? investment.interestRate.toString() : '',
-        startDate: formatDateForInput(investment.startDate),
-        maturityDate: formatDateForInput(investment.maturityDate),
-        maturityAmount: investment.maturityAmount !== undefined ? investment.maturityAmount.toString() : '',
-        institution: investment.institution || '',
-        currentValue: investment.currentValue != null ? String(investment.currentValue) : '',
-      });
-    } else {
-      setForm({
-        type: 'RD',
-        name: '',
-        monthlyAmount: '',
-        principal: '',
-        durationMonths: '',
-        interestRate: '',
-        startDate: '',
-        maturityDate: '',
-        maturityAmount: '',
-        currentValue: '',
-        institution: '',
-      });
-    }
-  }, [investment, isOpen]);
+  const set = (change: Partial<InvestmentForm>) => {
+    setForm((f) => {
+      const next = { ...f, ...change };
+      // An RD's amount at the end follows the other fields until it is typed in.
+      const inputs = ['amount', 'months', 'rate', 'type', 'monthly'].some((k) => k in change);
+      if (inputs && next.monthly && f.maturity === initial.maturity) next.maturity = '';
+      return next;
+    });
+    clear(...(Object.keys(change) as (keyof InvestmentErrors)[]));
+  };
 
-  // Auto-calculate maturity for RD if user hasn't overridden
-  useEffect(() => {
-    if (
-      form.type === 'RD' &&
-      form.monthlyAmount &&
-      form.durationMonths &&
-      form.interestRate &&
-      !isEdit &&
-      !form.maturityAmount
-    ) {
-      const calc = calcRDMaturity(
-        Number(form.monthlyAmount),
-        Number(form.durationMonths),
-        Number(form.interestRate)
-      );
-      if (calc > 0) setForm((f) => ({ ...f, maturityAmount: calc.toString() }));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.monthlyAmount, form.durationMonths, form.interestRate, form.type]);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      // The API requires name, amounts and both dates; derive what the form can.
-      const monthly = form.monthlyAmount ? Number(form.monthlyAmount) : 0;
-      const months = form.durationMonths ? Number(form.durationMonths) : 0;
-      const principal = form.principal ? Number(form.principal) : monthly * months;
-      const start = form.startDate ? new Date(form.startDate) : new Date();
-      const maturity = form.maturityDate
-        ? new Date(form.maturityDate)
-        : new Date(start.getFullYear(), start.getMonth() + months, start.getDate());
-      const payload = {
-        type: form.type,
-        name: form.name.trim() || form.institution.trim() || form.type,
-        monthlyAmount: monthly,
-        principal,
-        durationMonths: form.durationMonths ? Number(form.durationMonths) : undefined,
-        interestRate: form.interestRate ? Number(form.interestRate) : undefined,
-        startDate: start.toISOString(),
-        maturityDate: maturity.toISOString(),
-        maturityAmount: form.maturityAmount ? Number(form.maturityAmount) : undefined,
-        institution: form.institution ? form.institution.trim() : undefined,
-        currentValue: form.currentValue !== '' ? Number(form.currentValue) : undefined,
-      };
-
-      if (isEdit) {
-        await api.patch(`/investments/${investment!.id}`, payload);
-        toast.success('Investment updated!');
+  const submit = () => {
+    if (!check(checkInvestment(form))) return;
+    void save(async () => {
+      const payload = investmentPayload(form);
+      if (investment) {
+        const change = investmentChanges(initial, form);
+        if (Object.keys(change).length) await api.patch(`/investments/${investment.id}`, change);
+        notify.success('Investment saved');
       } else {
-        await api.post('/investments', payload);
-        toast.success('Investment added!');
+        const { currentValue, ...rest } = payload;
+        const body = { ...rest, ...(currentValue !== null && { currentValue }) };
+        await createOnce<Investment>('/investments', body, (saved) => api.patch(`/investments/${saved.id}`, payload));
+        notify.success(`${payload.name} added`);
       }
-      onSuccess();
+      onSaved();
       onClose();
-    } catch (err) {
-      // Show the API's validation message instead of hiding it.
-      const msg = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
-      const detail = Array.isArray(msg) ? msg.join(', ') : msg;
-      toast.error(
-        `${isEdit ? 'Failed to update investment' : 'Failed to add investment'}${detail ? `: ${detail}` : ''}`,
-      );
-    } finally {
-      setLoading(false);
-    }
+    });
+  };
+
+  const months = Number(form.months);
+  const plannedEnd = form.start && Number.isInteger(months) && months > 0 && months <= 600 ? addMonths(form.start, months) : '';
+  const expected = rd && form.monthly ? rdMaturity(form) : undefined;
+  const type = investmentTypes.some((t) => t.value === form.type) ? investmentTypes : [...investmentTypes, { value: form.type, label: form.type }];
+  const rateField = (
+    <Input
+      id="inv-rate"
+      label={fund ? 'Expected rate, % a year' : 'Interest, % a year'}
+      optional
+      hint={rd ? '7% if left empty.' : fund && form.monthly ? 'Only for an estimate at the end.' : undefined}
+      inputMode="decimal"
+      value={form.rate}
+      error={errors.rate}
+      onChange={(e) => set({ rate: e.target.value })}
+    />
+  );
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={investment ? 'Edit investment' : 'Add investment'}
+      onSubmit={submit}
+      error={error}
+      busy={busy}
+      dirty={JSON.stringify(form) !== JSON.stringify(initial)}
+      footer={<FormFooter id="investment-submit-btn" label={investment ? 'Save changes' : 'Save'} busy={busy} failed={!!error} />}
+    >
+      <div className="space-y-3.5">
+        <Select
+          id="inv-type"
+          label="Type"
+          options={type}
+          value={form.type}
+          onChange={(e) => {
+            const next = e.target.value;
+            set({ type: next, monthly: next === 'MF' ? form.monthly : paidMonthly(next) });
+          }}
+        />
+        {form.type === 'MF' && (
+          <Segmented
+            label="How you pay"
+            options={[
+              { value: 'monthly', label: 'Monthly' },
+              { value: 'once', label: 'One-time' },
+            ]}
+            value={form.monthly ? 'monthly' : 'once'}
+            onChange={(v) => set({ monthly: v === 'monthly' })}
+          />
+        )}
+        <AmountInput
+          id="inv-amount"
+          label={form.monthly ? 'Amount each month' : 'Amount'}
+          large
+          data-autofocus
+          value={form.amount}
+          error={errors.amount}
+          onValue={(amount) => set({ amount })}
+        />
+        <Input id="inv-name" label="Name" autoCapitalize="words" autoComplete="off" value={form.name} error={errors.name} onChange={(e) => set({ name: e.target.value })} />
+        <Pair>
+          <Input id="inv-duration" label="Months" inputMode="numeric" value={form.months} error={errors.months} onChange={(e) => set({ months: e.target.value })} />
+          <Input id="inv-start" label="Start date" type="date" value={form.start} error={errors.start} onChange={(e) => set({ start: e.target.value })} />
+        </Pair>
+        {form.monthly ? (
+          rateField
+        ) : (
+          <AmountInput id="inv-maturity-amount" label="Maturity amount" optional value={form.maturity} error={errors.maturity} onValue={(maturity) => set({ maturity })} />
+        )}
+        {hasCurrentValue(form.type) && (
+          <AmountInput
+            id="inv-current-value"
+            label="Current value"
+            optional
+            hint="What it is worth today, from a statement or app."
+            value={form.value}
+            error={errors.value}
+            onValue={(value) => set({ value })}
+          />
+        )}
+
+        <MoreDetails
+          open={!!investment && (!!form.institution || !!form.end || (rd && !!form.maturity))}
+          hasError={!!(errors.end || (form.monthly ? errors.maturity : errors.rate))}
+        >
+          <Input id="inv-institution" label="Bank or provider" optional value={form.institution} onChange={(e) => set({ institution: e.target.value })} />
+          <Input
+            id="inv-maturity-date"
+            label="Maturity date"
+            type="date"
+            hint={!form.end && plannedEnd ? 'From the start date and months.' : undefined}
+            value={form.end || plannedEnd}
+            error={errors.end}
+            onChange={(e) => set({ end: e.target.value === plannedEnd ? '' : e.target.value })}
+          />
+          {form.monthly && !fund && (
+            <AmountInput
+              id="inv-maturity-amount"
+              label="Maturity amount"
+              optional
+              hint="If your bank gave you an exact amount."
+              placeholder={expected ? amountText(expected) : ''}
+              value={form.maturity}
+              error={errors.maturity}
+              onValue={(maturity) => set({ maturity })}
+            />
+          )}
+          {!form.monthly && rateField}
+        </MoreDetails>
+
+        {investment && onDelete && (
+          <DeleteButton disabled={busy} onClick={onDelete}>
+            Delete investment
+          </DeleteButton>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** One field: what the investment is worth now. */
+export function ValueModal({ investment, onClose, onSaved }: { investment: Investment; onClose: () => void; onSaved: () => void }) {
+  const has = typeof investment.currentValue === 'number';
+  const [initial] = useState(() => amountText(investment.currentValue));
+  const [value, setValue] = useState(initial);
+  const { busy, error, save } = useSave();
+  const { errors, check, clear } = useErrors<'value'>();
+
+  const submit = () => {
+    // Leaving it empty is how a value is taken away again.
+    const parsed = has ? parseOptionalAmount(value) : parseAmount(value, { allowZero: true, such: '2,26,400' });
+    if (!check({ value: parsed.error })) return;
+    void save(async () => {
+      if (value !== initial) await api.patch(`/investments/${investment.id}`, { currentValue: parsed.value ?? null });
+      notify.success(parsed.value === undefined ? 'Current value removed' : 'Current value saved');
+      onSaved();
+      onClose();
+    });
   };
 
   return (
     <Modal
-      isOpen={isOpen}
+      isOpen
+      size="sm"
       onClose={onClose}
-      title={isEdit ? 'Edit Investment' : 'Add Investment'}
-      size="lg"
+      title={has ? 'Update value' : 'Add value'}
+      onSubmit={submit}
+      error={error}
+      busy={busy}
+      dirty={value !== initial}
+      footer={<FormFooter id="investment-value-btn" label="Save" busy={busy} failed={!!error} />}
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-2 gap-3">
-          <Select
-            id="inv-type"
-            label="Type"
-            options={typeOptions}
-            value={form.type}
-            onChange={(e) => setForm({ ...form, type: e.target.value, maturityAmount: '' })}
-          />
-          <Input
-            id="inv-institution"
-            label="Institution"
-            placeholder="e.g. SBI, HDFC"
-            value={form.institution}
-            onChange={(e) => setForm({ ...form, institution: e.target.value })}
-          />
-        </div>
-
-        <Input
-          id="inv-current-value"
-          label="Current value (₹, optional)"
-          type="number"
-          min="0"
-          placeholder="Latest value from your statement or app"
-          value={form.currentValue}
-          onChange={(e) => setForm({ ...form, currentValue: e.target.value })}
-        />
-
-        <Input
-          id="inv-name"
-          label="Name"
-          placeholder="e.g. Emergency RD, Nifty 50 SIP"
-          value={form.name}
-          onChange={(e) => setForm({ ...form, name: e.target.value })}
-        />
-
-        <div className="grid grid-cols-2 gap-3">
-          {(form.type === 'RD' || form.type === 'SIP') && (
-            <Input
-              id="inv-monthly"
-              label="Monthly Amount (₹)"
-              type="number"
-              min="0"
-              placeholder="0"
-              value={form.monthlyAmount}
-              onChange={(e) => setForm({ ...form, monthlyAmount: e.target.value, maturityAmount: '' })}
-            />
-          )}
-          <Input
-            id="inv-principal"
-            label="Principal (₹)"
-            type="number"
-            min="0"
-            placeholder="0"
-            value={form.principal}
-            onChange={(e) => setForm({ ...form, principal: e.target.value })}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            id="inv-duration"
-            label="Duration (months)"
-            type="number"
-            min="1"
-            placeholder="12"
-            value={form.durationMonths}
-            onChange={(e) => setForm({ ...form, durationMonths: e.target.value, maturityAmount: '' })}
-          />
-          <Input
-            id="inv-interest"
-            label="Interest Rate (% p.a.)"
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="7.5"
-            value={form.interestRate}
-            onChange={(e) => setForm({ ...form, interestRate: e.target.value, maturityAmount: '' })}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          <Input
-            id="inv-start"
-            label="Start Date"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => setForm({ ...form, startDate: e.target.value })}
-          />
-          <Input
-            id="inv-maturity-date"
-            label="Maturity Date"
-            type="date"
-            value={form.maturityDate}
-            onChange={(e) => setForm({ ...form, maturityDate: e.target.value })}
-          />
-        </div>
-
-        <Input
-          id="inv-maturity-amount"
-          label={
-            form.type === 'RD'
-              ? 'Maturity Amount (₹) — auto-calculated for RD'
-              : 'Maturity Amount (₹)'
-          }
-          type="number"
-          min="0"
-          placeholder="0"
-          value={form.maturityAmount}
-          onChange={(e) => setForm({ ...form, maturityAmount: e.target.value })}
-          hint={
-            form.type === 'RD'
-              ? 'Automatically calculated using RD formula. You can override.'
-              : undefined
-          }
-        />
-
-        <div className="flex gap-3 pt-2">
-          <Button variant="ghost" fullWidth onClick={onClose} disabled={loading} type="button">
-            Cancel
-          </Button>
-          <Button type="submit" fullWidth loading={loading} id="inv-submit-btn">
-            {isEdit ? 'Update Investment' : 'Add Investment'}
-          </Button>
-        </div>
-      </form>
+      <p className="mb-3 text-text-secondary wrap-anywhere">{investmentTitle(investment)}</p>
+      <AmountInput
+        id="inv-value-only"
+        label="Current value"
+        large
+        data-autofocus
+        hint={has ? 'Leave it empty to remove the value.' : 'What it is worth today, from a statement or app.'}
+        value={value}
+        error={errors.value}
+        onValue={(v) => {
+          setValue(v);
+          clear('value');
+        }}
+      />
     </Modal>
   );
 }

@@ -15,7 +15,8 @@ import {
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
 import api from '@/lib/api';
-import { clearSessionCookie, setSessionCookie } from '@/lib/session';
+import { forgetCategories } from '@/lib/categories';
+import { clearSessionCookie, setSessionCookie, setSignedOutReason } from '@/lib/session';
 
 interface AuthContextValue {
   user: User | null;
@@ -54,7 +55,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Update the proxy's session cookie before publishing the user, so any
       // navigation triggered by the new state already carries it.
       if (firebaseUser) setSessionCookie();
-      else clearSessionCookie();
+      else {
+        clearSessionCookie();
+        forgetCategories();
+      }
 
       setUser(firebaseUser);
       setLoading(false);
@@ -69,8 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [syncUserToBackend]);
 
   const signOut = useCallback(async () => {
+    setSignedOutReason('signed-out');
     // Leave at once; Firebase only has to clear its local session.
     clearSessionCookie();
+    forgetCategories();
     setUser(null);
     await firebaseSignOut(auth);
   }, []);

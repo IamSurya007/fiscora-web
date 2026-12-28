@@ -2,6 +2,8 @@
 // the totals helper here only powers the live preview in the invoice form
 // and mirrors fiscora-api/src/business-ledger/ledger.ts.
 
+import { istToday } from './dates';
+
 export type EntryDirection = 'gave' | 'got';
 export type InvoiceStatus = 'draft' | 'sent' | 'paid';
 
@@ -130,10 +132,19 @@ export function computeInvoiceTotals(
   };
 }
 
-export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** Today's date in India. */
+export const todayIso = (): string => istToday();
+
+/** Ten digits of an Indian mobile number however it was typed, or null when it is not one. */
+export function mobileNumber(text: string): string | null {
+  const digits = text.replace(/[\s()+.-]/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '');
+  return /^[6-9]\d{9}$/.test(digits) ? digits : null;
 }
+
+export const customerContact = (p: Pick<Party, 'phone' | 'gstin'>) =>
+  [p.phone ? `+91 ${p.phone}` : 'No phone', p.gstin && `GSTIN ${p.gstin}`].filter(Boolean).join(', ');
+
+export const balanceWord = (balance: number) => (balance > 0 ? 'You will get' : balance < 0 ? 'Advance received' : 'Settled');
 
 /** Extracts a readable message from an axios error. */
 export function apiError(err: unknown, fallback: string): string {

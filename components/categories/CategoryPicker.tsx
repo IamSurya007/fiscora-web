@@ -1,101 +1,117 @@
 'use client';
 
+import { ArrowLeft, Check, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { CategoryKind } from '@/lib/categories.generated';
-import type { CategoryRegistry } from '@/lib/categories';
+import { Row, Rows } from '@/components/ui/Card';
+import { SearchField } from '@/components/ui/Field';
+import Modal from '@/components/ui/Modal';
+import { EmptyState } from '@/components/ui/States';
+import type { Category, CategoryRegistry } from '@/lib/categories';
+import { sameCategory, type CategoryValue } from '@/lib/transactions';
 import CategoryIcon from './CategoryIcon';
 
-export interface CategoryValue {
-  categoryId: string;
-  subcategoryId: string | null;
-}
+const valueOf = (c: Category): CategoryValue =>
+  c.parentId ? { categoryId: c.parentId, subcategoryId: c.id } : { categoryId: c.id, subcategoryId: null };
 
-/**
- * Grid of parent categories; the selected parent's subcategories appear as
- * chips underneath. Fold-style.
- */
+/** Search, recent, then every category of one kind; a parent opens its subcategories. */
 export default function CategoryPicker({
-  registry,
-  value,
-  onChange,
-  kind = 'expense',
-  error,
+  registry, kind, value, recent = [], onPick, onClose,
 }: {
   registry: CategoryRegistry;
+  kind: 'expense' | 'income';
   value: CategoryValue | null;
-  onChange: (v: CategoryValue) => void;
-  kind?: CategoryKind;
-  error?: string;
+  recent?: CategoryValue[];
+  onPick: (value: CategoryValue) => void;
+  onClose: () => void;
 }) {
-  const [tab, setTab] = useState<CategoryKind>(kind);
-  const parents = registry.parents(tab);
-  const selectedParent = value ? registry.byId(value.categoryId) : undefined;
-  const subs = selectedParent ? registry.childrenOf(selectedParent.id) : [];
+  const [query, setQuery] = useState('');
+  const [parent, setParent] = useState<Category | null>(null);
+  const parents = registry.parents(kind);
+  const term = query.trim().toLowerCase();
+  const found = term
+    ? parents.flatMap((p) => [p, ...registry.childrenOf(p.id)]).filter((c) => c.name.toLowerCase().includes(term))
+    : [];
+
+  const row = (c: Category, caption?: string, title = c.name) => {
+    const selected = sameCategory(valueOf(c), value);
+    return (
+      <Row
+        key={c.id}
+        icon={<CategoryIcon category={c} size={36} />}
+        title={title}
+        caption={caption}
+        value={selected ? <Check size={18} aria-label="Selected" /> : undefined}
+        onClick={() => onPick(valueOf(c))}
+      />
+    );
+  };
 
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="text-xs font-medium text-[#0D1B3E]">Category</label>
-        <div className="flex gap-1 text-[11px]">
-          {(['expense', 'income', 'transfer'] as CategoryKind[]).map((k) => (
+    <Modal isOpen onClose={onClose} title={parent ? parent.name : 'Category'} guard={false} quietFocus>
+      <div className="-mx-4 min-h-80 md:-mx-6 md:px-2">
+        {parent ? (
+          <>
             <button
-              key={k}
               type="button"
-              onClick={() => setTab(k)}
-              className={`px-2 py-0.5 rounded-md capitalize ${tab === k ? 'bg-[#0D1B3E] text-white' : 'text-[#7B8399] hover:bg-[#EEF1F8]'}`}
+              onClick={() => setParent(null)}
+              className="tap mx-2 mb-1 inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-meta font-medium text-link hover:bg-active-nav"
             >
-              {k}
+              <ArrowLeft size={16} aria-hidden /> All categories
             </button>
-          ))}
-        </div>
+            <Rows>
+              {row(parent, undefined, `All of ${parent.name}`)}
+              {registry.childrenOf(parent.id).map((c) => row(c))}
+            </Rows>
+          </>
+        ) : (
+          <>
+            <SearchField label="Search categories" value={query} onChange={setQuery} onCard className="mx-4 mb-2" />
+            {term ? (
+              found.length ? (
+                <Rows label="Results">{found.map((c) => row(c, c.parentId ? registry.byId(c.parentId)?.name : undefined))}</Rows>
+              ) : (
+                <EmptyState>No category called &quot;{query.trim()}&quot;.</EmptyState>
+              )
+            ) : (
+              <>
+                {recent.length > 0 && (
+                  <>
+                    <h3 className="px-4 pb-1 pt-2 text-meta font-medium text-text-secondary">Recent</h3>
+                    <Rows label="Recent">
+                      {recent.map((r) => {
+                        const c = registry.byId(r.subcategoryId) ?? registry.byId(r.categoryId);
+                        return c && row(c, c.parentId ? registry.byId(c.parentId)?.name : undefined);
+                      })}
+                    </Rows>
+                  </>
+                )}
+                <h3 className="px-4 pb-1 pt-3 text-meta font-medium text-text-secondary">All</h3>
+                <Rows label="All categories">
+                  {parents.map((p) => {
+                    const children = registry.childrenOf(p.id);
+                    if (children.length === 0) return row(p);
+                    return (
+                      <Row
+                        key={p.id}
+                        icon={<CategoryIcon category={p} size={36} />}
+                        title={p.name}
+                        caption={children.map((c) => c.name).join(', ')}
+                        value={
+                          <span className="flex items-center gap-1 text-text-secondary">
+                            {value?.categoryId === p.id && <Check size={18} aria-label="Selected" className="text-navy" />}
+                            <ChevronRight size={18} aria-hidden />
+                          </span>
+                        }
+                        onClick={() => setParent(p)}
+                      />
+                    );
+                  })}
+                </Rows>
+              </>
+            )}
+          </>
+        )}
       </div>
-
-      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-44 overflow-y-auto p-1">
-        {parents.map((p) => {
-          const selected = value?.categoryId === p.id;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              onClick={() => onChange({ categoryId: p.id, subcategoryId: null })}
-              className={`flex flex-col items-center gap-1 rounded-xl p-1.5 text-[10px] leading-tight text-[#0D1B3E] border transition-colors ${
-                selected ? 'border-current' : 'border-transparent hover:bg-[#F0F2F6]'
-              }`}
-              style={selected ? { color: p.color, backgroundColor: `${p.color}10` } : undefined}
-            >
-              <CategoryIcon category={p} size={34} />
-              <span className="text-center text-[#0D1B3E] line-clamp-2">{p.name}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {subs.length > 0 && selectedParent && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {subs.map((s) => {
-            const selected = value?.subcategoryId === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() =>
-                  onChange({ categoryId: selectedParent.id, subcategoryId: selected ? null : s.id })
-                }
-                className="inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs text-[#0D1B3E]"
-                style={
-                  selected
-                    ? { borderColor: s.color, backgroundColor: `${s.color}1f` }
-                    : { borderColor: '#E4E7EF', backgroundColor: '#F0F2F6' }
-                }
-              >
-                <CategoryIcon category={s} size={16} />
-                {s.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {error && <p className="mt-1 text-xs text-[#C0293E]">{error}</p>}
-    </div>
+    </Modal>
   );
 }
