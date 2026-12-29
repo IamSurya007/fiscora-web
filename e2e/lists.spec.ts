@@ -268,6 +268,55 @@ describe('restoring a removed account', () => {
   });
 });
 
+describe('money on a removed account', () => {
+  const orphan = (s: Session, over: object = {}) => {
+    s.api.expenses.unshift(expense({ id: 'orphan', merchant: 'Corner shop', amount: 50, accountId: 'default_bank', ...over }));
+  };
+
+  it('is said on Accounts, and the note goes after a restore', async () => {
+    const s = await start();
+    s.api.removed[0].recordedSince = 2;
+    await go(s.page, '/accounts');
+    const note = s.page.getByText('2 transactions were added to SBI Savings after it was removed, so no balance includes them.');
+    await note.waitFor();
+    await s.page.locator('#restore-account-btn').click();
+    await dialog(s.page).getByRole('button', { name: 'Restore SBI Savings' }).click();
+    await note.waitFor({ state: 'detached' });
+    // Nothing is said about an account with nothing new on it, or by an older server.
+    const quiet = await start();
+    await go(quiet.page, '/accounts');
+    expect(await quiet.page.getByText('after it was removed').count()).toBe(0);
+  });
+
+  it.each([1280, 390])('is said on the transaction, with a way to restore, at %i px', async (width) => {
+    const s = await start({ width, touch: width < 768 });
+    orphan(s);
+    await go(s.page, '/expenses');
+    const row = s.page.getByRole('button', { name: /^Corner shop/ }).first();
+    if (width < 768) expect(await row.getAttribute('aria-label')).toContain('Removed account');
+    await row.click();
+    await s.page.getByText('Its account was removed, so no balance includes this amount.').waitFor();
+    await s.page.getByRole('link', { name: 'Restore the account' }).click();
+    await s.page.locator('#restore-account-btn').waitFor();
+  });
+
+  it('is also said when no account is left, but not while the accounts are missing', async () => {
+    const s = await start();
+    orphan(s);
+    s.api.accounts = [];
+    await go(s.page, '/expenses');
+    await s.page.getByRole('button', { name: /^Corner shop/ }).first().click();
+    await s.page.getByText('Its account was removed').waitFor();
+    const failed = await start();
+    orphan(failed);
+    failed.api.on('GET /accounts', { status: 500, body: { message: 'x' } });
+    await go(failed.page, '/expenses');
+    await failed.page.getByRole('button', { name: /^Corner shop/ }).first().click();
+    await failed.page.getByRole('button', { name: 'Edit', exact: true }).waitFor();
+    expect(await failed.page.getByText(/removed/i).count()).toBe(0);
+  });
+});
+
 describe('loans and investments', () => {
   it('CARD-20, CARD-21, CARD-22, CARD-25 loan cards', async () => {
     const s = await start({ width: 390, touch: true });

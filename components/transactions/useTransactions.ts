@@ -107,5 +107,5 @@ export function useHistory(): Expense[] {
 export function useAccounts() {
   const query = useGet<Account[] | { data: Account[] }>('/accounts');
   const accounts = useMemo(() => listOf(query.data), [query.data]);
-  return { accounts, ready: query.data !== undefined || query.error !== undefined };
+  return { accounts, loaded: query.data !== undefined, ready: query.data !== undefined || query.error !== undefined };
 }

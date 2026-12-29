@@ -36,7 +36,10 @@ export function transactionTag(t: Expense): { text: string; review?: boolean } |
 /** Transactions store the id devices use for an account, which is its clientId when it has one. */
 export const accountKey = (a: Pick<Account, 'id' | 'clientId'>) => a.clientId || a.id;
 export const findAccount = (accounts: Account[], id?: string | null) => (id ? accounts.find((a) => accountKey(a) === id || a.id === id) : undefined);
-export const accountName = (accounts: Account[], id?: string | null) => findAccount(accounts, id)?.name ?? (!id || id === 'default_bank' ? 'Default Bank Account' : 'Another account');
+/** The API lists every account that is not removed. [loaded]: that list is here, even if it is empty. */
+export const isRemovedAccount = (accounts: Account[], id: string | null | undefined, loaded = accounts.length > 0) => loaded && !!id && !findAccount(accounts, id);
+export const accountName = (accounts: Account[], id?: string | null, loaded?: boolean) =>
+  findAccount(accounts, id)?.name ?? (isRemovedAccount(accounts, id, loaded) ? 'Removed account' : !id || id === 'default_bank' ? 'Default Bank Account' : 'Another account');
 
 const categoryName = ({ parent, sub }: { parent: Category; sub?: Category }) => (sub ?? parent).name;
 
@@ -50,8 +53,8 @@ export function transactionCategory(t: Expense, categories: CategoryRegistry): s
   return categoryName(categories.resolve(t));
 }
 
-export function transactionTitle(t: Expense, categories: CategoryRegistry, accounts: Account[] = []): string {
-  if (t.transferAccountId) return `${accountName(accounts, t.accountId)} to ${accountName(accounts, t.transferAccountId)}`;
+export function transactionTitle(t: Expense, categories: CategoryRegistry, accounts: Account[] = [], loaded?: boolean): string {
+  if (t.transferAccountId) return `${accountName(accounts, t.accountId, loaded)} to ${accountName(accounts, t.transferAccountId, loaded)}`;
   return t.merchant?.trim() || t.note?.trim() || transactionCategory(t, categories);
 }
 

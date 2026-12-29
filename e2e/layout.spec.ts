@@ -163,6 +163,18 @@ describe('navigation', () => {
     expect(await dialog(page, 'More').getByRole('button', { name: 'Sign out' }).isVisible()).toBe(true);
   });
 
+  it('the landing page can be reached from the phone layout, and back', async () => {
+    const { page } = await open(390, '/loans');
+    await page.getByRole('button', { name: 'More', exact: true }).click();
+    const link = dialog(page, 'More').getByRole('link', { name: 'Fiscora website' });
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+    await link.click();
+    await page.waitForURL((url) => url.pathname === '/');
+    await page.locator('#features').waitFor();
+    await page.goBack();
+    await page.waitForURL('**/loans');
+  });
+
   it('WEB-04 a customer and an invoice belong to Customers', async () => {
     const { page } = await open(1280, '/customers/abc');
     expect(await text(page.locator('aside [aria-current="page"]'))).toBe('Customers');
