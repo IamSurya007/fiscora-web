@@ -30,6 +30,8 @@ export interface Options extends BrowserContextOptions {
   now?: string;
   hidden?: boolean;
   api?: MockApi;
+  /** Send requests to a real API on this machine, signed in as [uid]. Rules on [api] still apply. */
+  real?: { url: string; uid: string };
 }
 
 export interface Session {
@@ -51,19 +53,19 @@ afterEach(async () => {
   }
 });
 
-const token = 'e2e-token';
 const user = {
   uid: 'e2e-user', email: 'asha.nair@example.com', displayName: 'Asha Nair', emailVerified: true, isAnonymous: false, providerData: [],
   createdAt: String(Date.parse('2024-12-03T06:00:00Z')), lastLoginAt: String(Date.parse(NOW)), apiKey: 'e2e-key', appName: '[DEFAULT]',
 };
 
 /** A browser window with its own API. The user exists only here: Firebase's stored session is made up and its servers are answered by the test. */
-export async function start({ width = 1280, height = 900, touch, signedIn = true, now = NOW, hidden, api = new MockApi(), ...rest }: Options = {}): Promise<Session> {
+export async function start({ width = 1280, height = 900, touch, signedIn = true, now = NOW, hidden, api = new MockApi(), real, ...rest }: Options = {}): Promise<Session> {
   const context = await browser.newContext({
     baseURL: WEB, viewport: { width, height }, hasTouch: touch, isMobile: touch, locale: 'en-IN', timezoneId: 'Asia/Kolkata', reducedMotion: 'reduce', ...rest,
   });
   context.setDefaultTimeout(8000);
   const s: Session = { page: undefined as unknown as Page, api, context, outside: [], errors: [], auth: { refresh: 'ok', refreshes: 0 } };
+  const token = real?.uid ?? 'e2e-token';
   const expirationTime = Date.parse(now) + 3_600_000 * 24;
 
   await context.route('**/*', async (route) => {
@@ -72,10 +74,21 @@ export async function start({ width = 1280, height = 900, touch, signedIn = true
     if (url.origin === WEB || url.protocol === 'data:' || url.protocol === 'blob:') return route.fallback();
     if (url.origin === API) {
       if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
-      const reply = api.handle({ method: req.method(), path: url.pathname, query: Object.fromEntries(url.searchParams), body: req.postDataJSON() });
+      const headers = { 'access-control-allow-origin': '*' };
+      const asked = { method: req.method(), path: url.pathname, query: Object.fromEntries(url.searchParams), body: req.postDataJSON() };
+      if (real) {
+        const rule = api.ruleFor(asked);
+        const { authorization, 'content-type': type } = req.headers();
+        const response = await fetch(real.url + url.pathname + url.search, {
+          method: req.method(), headers: { ...(authorization && { authorization }), ...(type && { 'content-type': type }) }, body: req.postData(),
+        }).catch(() => null);
+        if (!response || rule?.lost) return route.abort('connectionreset').catch(() => {});
+        return route.fulfill({ status: response.status, body: Buffer.from(await response.arrayBuffer()), contentType: response.headers.get('content-type') ?? undefined, headers }).catch(() => {});
+      }
+      const reply = api.handle(asked);
       if (reply.delay) await new Promise((r) => setTimeout(r, reply.delay));
       if (reply.lost || reply.down) return route.abort('connectionreset').catch(() => {});
-      return route.fulfill({ status: reply.status ?? 200, json: reply.body ?? {}, headers: { 'access-control-allow-origin': '*' } }).catch(() => {});
+      return route.fulfill({ status: reply.status ?? 200, json: reply.body ?? {}, headers }).catch(() => {});
     }
     if (url.hostname === 'identitytoolkit.googleapis.com') {
       if (url.pathname.endsWith('accounts:lookup')) return route.fulfill({ json: { users: [{ localId: user.uid, email: user.email, displayName: user.displayName, emailVerified: true, createdAt: user.createdAt, lastLoginAt: user.lastLoginAt }] } });

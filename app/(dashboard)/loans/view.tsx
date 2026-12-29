@@ -122,12 +122,12 @@ function Loans({ loans, onAdd, onOpen, onRecord }: { loans: Loan[]; onAdd: () =>
     );
   }
   const { borrowed, lent, paid } = loanGroups(loans);
-  const { owed, due, toReceive, until } = loanSummary(loans);
+  const { owedLabel, owed, due, toReceive, until } = loanSummary(loans);
   const cards = (list: Loan[]) => list.map((l) => <LoanCard key={l.id} loan={l} onOpen={() => onOpen(l.id)} onRecord={() => onRecord(l.id)} />);
   return (
     <div className="space-y-4 md:space-y-6" id="loans-list">
       <section aria-label="Summary" className="card p-4">
-        <p className="text-caption text-text-secondary">You owe</p>
+        <p className="text-caption text-text-secondary">{owedLabel}</p>
         <HeroAmount value={owed} />
         <Stats className="mt-4">
           <Stat label={`Due by ${shortDay(until)}`}><Amount value={due} /></Stat>

@@ -73,13 +73,13 @@ function Accounts({ accounts, onAdd, onEdit, onChanged }: { accounts: Account[];
   return (
     <div className="space-y-3 md:space-y-4" id="accounts-grid">
       <section aria-label="Totals" className="card flex flex-wrap gap-x-10 gap-y-3 p-4">
-        <div className="min-w-32 flex-1 sm:flex-none">
+        <div className="min-w-32 flex-1 sm:max-w-48">
           <p className="text-caption text-text-secondary">In accounts</p>
-          <HeroAmount value={held} size="title" />
+          <HeroAmount value={held} beside={[owed]} size="title" />
         </div>
-        <div className="min-w-32 flex-1 sm:flex-none">
+        <div className="min-w-32 flex-1 sm:max-w-48">
           <p className="text-caption text-text-secondary">Owed on cards</p>
-          <HeroAmount value={owed} size="title" />
+          <HeroAmount value={owed} beside={[held]} size="title" />
         </div>
       </section>
       {accountGroups(accounts).map((g) => (

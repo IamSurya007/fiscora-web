@@ -87,6 +87,50 @@ describe('WEB-45, FORM-09 a lost reply', () => {
   });
 });
 
+describe('WEB-45 replies lost again while the form keeps changing', () => {
+  const failing = async (s: Session, f: FormCase, value: string) => {
+    await s.page.locator(f.amount).first().fill(value);
+    await s.page.locator(f.save).click();
+    await s.page.locator(f.save).filter({ hasText: 'Try again' }).waitFor();
+  };
+  it.each([
+    ['entry', (s: Session) => s.api.entries.filter((e) => String(e.id).startsWith('new')).map((e) => e.amount)],
+    ['invoice', (s: Session) => s.api.invoices.filter((i) => String(i.id).startsWith('new')).map((i) => i.items[0].rate)],
+  ] as const)('%s: only the last version is left', async (name, made) => {
+    const f = forms.find((x) => x.name === name)!;
+    const s = await openForm(f);
+    await f.fill(s.page);
+    const replies = [
+      'lost', // 460
+      'ok', 'lost', // 470: the first version is found and deleted, then the reply to its replacement is lost
+      'lost', // 470 again
+      'ok', // 480: the same, but the reply to the delete is lost
+    ];
+    s.api.on(f.post, () => (replies.shift() === 'lost' ? { lost: true } : undefined));
+    await failing(s, f, '460');
+    await failing(s, f, '470');
+    await failing(s, f, '470');
+    s.api.on(/^DELETE /, { lost: true }, 1);
+    await failing(s, f, '480');
+    await s.page.locator(f.save).click();
+    await closed(s);
+    expect(made(s)).toEqual([480]);
+  });
+
+  it.each(['entry', 'invoice'])('%s: a refusal is not taken for a lost reply', async (name) => {
+    const f = forms.find((x) => x.name === name)!;
+    const s = await openForm(f);
+    await f.fill(s.page);
+    s.api.on(f.post, { status: 400, body: { message: 'No' } }, 1);
+    await failing(s, f, '460');
+    await s.page.locator(f.amount).first().fill('470');
+    await s.page.locator(f.save).click();
+    await closed(s);
+    expect(s.api.calls(f.post)).toHaveLength(2);
+    expect(s.api.calls(/^DELETE /)).toEqual([]);
+  });
+});
+
 describe('WEB-43, FORM-04 amounts', () => {
   const bad = ['', '0', 'abc', '-5', '1e9', '1.005'];
   it.each(forms.filter((f) => f.amount && !['account', 'invoice', 'limit'].includes(f.name)).map(row))('%s refuses what is not an amount', async (_, f) => {

@@ -12,7 +12,7 @@ import { Async, RowsSkeleton, StatsSkeleton } from '@/components/ui/States';
 import { useFormatINR, useHideAmounts } from '@/context/HideAmountsContext';
 import api, { apiMessage } from '@/lib/api';
 import { parseNumber, toPaise } from '@/lib/amount';
-import { fullDay, istToday } from '@/lib/dates';
+import { fullDay, istToday, shortDay } from '@/lib/dates';
 import { notify } from '@/lib/notify';
 import { fyOf, previousFy, type AdvanceTaxDate, type TaxMeter, type TaxProfile, type TaxSummary } from '@/lib/tax';
 import { useGet } from '@/lib/useGet';
@@ -81,7 +81,7 @@ export default function TaxView() {
               <>
                 <p className="text-caption text-text-secondary">Set aside for tax ({d.setAside.percent}%)</p>
                 <HeroAmount value={d.setAside.amount} />
-                <p className="text-caption text-text-secondary">Suggested, of business receipts so far (1 Apr to 31 Mar)</p>
+                <p className="text-caption text-text-secondary">Suggested, of business receipts {fy === current ? `so far (1 Apr to ${shortDay(istToday())})` : '(1 Apr to 31 Mar)'}</p>
                 <Stats className="mt-4">
                   <Stat label={`Gross receipts (${d.receipts.count}), with TDS`}><Amount value={d.receipts.gross} /></Stat>
                   <Stat label="In cash">

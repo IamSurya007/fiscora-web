@@ -16,6 +16,18 @@ const personal = loan({
 });
 
 describe('loans', () => {
+  it('the total says when it has interest in it, in the words of the phone app', () => {
+    const label = (...l: Loan[]) => loanSummary(l, now).owedLabel;
+    expect(label()).toBe('You owe');
+    expect(label(loan())).toBe('You owe');
+    expect(label(loan(), car)).toBe('You owe, with interest');
+    expect(label(loan({ total: 11000 }))).toBe('You owe, with interest');
+    expect(label(loan({ interestRate: 12 }))).toBe('You owe, with interest');
+    // An EMI loan without a rate has nothing added, whatever `total` says.
+    expect(label(loan({ isEmi: true, total: 11000, tenureMonths: 10, emiStartDate: '2027-01-05' }))).toBe('You owe');
+    expect(label(loan({ interestRate: 12, status: 'PAID' }), loan({ interestRate: 12, type: 'GIVEN' }))).toBe('You owe');
+  });
+
   it('CARD-20 a car loan with one instalment late', () => {
     expect(outstanding(car, now)).toBe(574448.11);
     expect([totalRepaid(car.repayments), totalPayable(car, now)]).toEqual([287240, 861688.11]);

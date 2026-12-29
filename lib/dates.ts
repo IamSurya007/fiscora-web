@@ -23,7 +23,8 @@ export function daysUntil(value: string | Date, now: Date = new Date()): number 
 }
 
 const text = (ymd: string, options: Intl.DateTimeFormatOptions) =>
-  new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' });
+  // Browsers write "Sept" beside three-letter names for all other months.
+  new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-IN', { ...options, timeZone: 'UTC' }).replace(/\bSept\b/, 'Sep');
 
 /** "28 Dec", with the year only when it is not the current one. */
 export function shortDay(value: string | Date | null | undefined, now: Date = new Date()): string {

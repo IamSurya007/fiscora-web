@@ -346,3 +346,24 @@ it('CARD-01, FORM-21 cards and forms fit at 320px with text at 1.4 times', async
   }
   expect(wrong).toEqual({});
 });
+
+it('totals side by side have one size, and say what is in them', async () => {
+  for (const width of [390, 768, 1280]) {
+    const s = await start({ width });
+    await go(s.page, '/accounts');
+    const sizes = await s.page.locator('section[aria-label="Totals"] .fit > *').evaluateAll((l) => l.map((e) => getComputedStyle(e).fontSize));
+    expect(sizes, String(width)).toHaveLength(2);
+    expect(sizes[0], String(width)).toBe(sizes[1]);
+    if (width > 390) expect(sizes[0], String(width)).toBe('22px');
+  }
+  const s = await start();
+  await go(s.page, '/loans');
+  expect(await text(s.page.getByRole('region', { name: 'Summary' }))).toMatch(/^You owe, with interest ₹/);
+  const owed = (await text(s.page.getByRole('region', { name: 'Summary' }))).match(/₹[\d,.]+/)![0];
+  await go(s.page, '/dashboard');
+  expect(await text(s.page.getByRole('link', { name: /^You owe/ }))).toBe(`You owe, with interest ${owed}`);
+  await go(s.page, '/tax');
+  await s.page.getByText(/receipts so far \(1 Apr to 28 Dec\)/).waitFor();
+  await s.page.locator('#tax-year').selectOption({ index: 1 });
+  await s.page.getByText('Suggested, of business receipts (1 Apr to 31 Mar)').waitFor();
+});

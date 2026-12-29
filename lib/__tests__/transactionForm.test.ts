@@ -101,6 +101,10 @@ describe('transaction form', () => {
     expect(defaultAccount(accounts, [expense({ accountId: 'a2', createdAt: '2026-12-02' }), expense({ createdAt: '2026-12-01' }), expense({ source: 'SMS', accountId: 'a3', createdAt: '2026-12-05' })])).toBe('a2');
     expect(defaultAccount(accounts, [expense({ accountId: 'gone' })])).toBe('phone-1');
     expect(defaultAccount([], [])).toBe('default_bank');
+    // The empty account every user starts with comes after one they added.
+    const start = { ...accounts[0], id: 's', clientId: 'default_bank', currentBalance: 0 };
+    expect(defaultAccount([start, accounts[1]], [])).toBe('a2');
+    expect(defaultAccount([start], [])).toBe('default_bank');
   });
 
   it('a blank category uses the suggestion, then Other', () => {

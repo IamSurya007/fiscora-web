@@ -8,13 +8,12 @@ import { AmountInput, Input, Select } from '@/components/ui/Field';
 import { FormFooter, Pair, useErrors } from '@/components/ui/form';
 import Modal from '@/components/ui/Modal';
 import { Async, RowsSkeleton } from '@/components/ui/States';
-import api from '@/lib/api';
 import { parseAmount, parseNumber } from '@/lib/amount';
 import { istToday } from '@/lib/dates';
 import { computeInvoiceTotals, GST_RATES, STATE_CODES, type BusinessProfile, type InvoiceItem, type Party } from '@/lib/ledger';
 import { notify } from '@/lib/notify';
 import { useGet } from '@/lib/useGet';
-import { newId, useCreateOnce, useSave } from '@/lib/useSave';
+import { useCreateOrReplace, useSave } from '@/lib/useSave';
 
 interface Line {
   id: number;
@@ -41,7 +40,7 @@ export default function InvoiceModal({ party, onClose, onCreated }: { party: Pic
   const [placeOfSupply, setPlaceOfSupply] = useState('');
   const [notes, setNotes] = useState('');
   const { busy, error, save } = useSave();
-  const createOnce = useCreateOnce();
+  const createOrReplace = useCreateOrReplace();
   const { errors, check, clear } = useErrors<string>();
   const gst = !!profile.data?.gstin;
 
@@ -86,14 +85,9 @@ export default function InvoiceModal({ party, onClose, onCreated }: { party: Pic
       notes: notes.trim() || undefined,
     };
     void save(async () => {
-      let id = '';
-      const first = await createOnce<{ id: string }>('/invoices', body, async (saved) => {
-        // An invoice cannot be edited, so one saved with the old values is replaced.
-        await api.delete(`/invoices/${saved.id}`);
-        id = (await api.post<{ id: string }>('/invoices', { ...body, clientId: newId() })).data.id;
-      });
+      const { id } = await createOrReplace<{ id: string }>('/invoices', body);
       notify.success('Invoice created');
-      onCreated(id || first.id);
+      onCreated(id);
     });
   };
 
