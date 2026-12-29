@@ -6,12 +6,11 @@ import { AmountInput, Input } from '@/components/ui/Field';
 import { FormFooter, MoreDetails, useErrors } from '@/components/ui/form';
 import Modal from '@/components/ui/Modal';
 import { useFormatINR } from '@/context/HideAmountsContext';
-import api from '@/lib/api';
 import { parseAmount } from '@/lib/amount';
 import { istToday } from '@/lib/dates';
 import type { EntryDirection, LedgerEntry, Party } from '@/lib/ledger';
 import { notify } from '@/lib/notify';
-import { newId, useCreateOnce, useSave } from '@/lib/useSave';
+import { useCreateOrReplace, useSave } from '@/lib/useSave';
 
 export default function EntryModal({ party, direction: start, onClose, onSaved }: { party: Pick<Party, 'id' | 'name'>; direction: EntryDirection; onClose: () => void; onSaved: () => void }) {
   const formatINR = useFormatINR();
@@ -20,7 +19,7 @@ export default function EntryModal({ party, direction: start, onClose, onSaved }
   const [date, setDate] = useState(() => istToday());
   const [note, setNote] = useState('');
   const { busy, error, save } = useSave();
-  const createOnce = useCreateOnce();
+  const createOrReplace = useCreateOrReplace();
   const { errors, check, clear } = useErrors<'amount' | 'date'>();
 
   const submit = () => {
@@ -29,11 +28,7 @@ export default function EntryModal({ party, direction: start, onClose, onSaved }
     const url = `/parties/${party.id}/entries`;
     const body = { amount: parsed.value!, date, direction, note: note.trim() || undefined };
     void save(async () => {
-      // An entry cannot be edited, so one saved with the old values is replaced.
-      await createOnce<LedgerEntry>(url, body, async (saved) => {
-        await api.delete(`${url}/${saved.id}`);
-        await api.post(url, { ...body, clientId: newId() });
-      });
+      await createOrReplace<LedgerEntry>(url, body);
       notify.success(`${formatINR(body.amount)} ${direction === 'gave' ? 'given to' : 'received from'} ${party.name}`);
       onSaved();
       onClose();

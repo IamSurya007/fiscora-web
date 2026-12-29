@@ -14,9 +14,10 @@ import { useCategories } from '@/lib/categories';
 import type { NetWorth, NetWorthPoint } from '@/lib/networth';
 import { monthLabel } from '@/lib/review';
 import { investmentSummary } from '@/lib/investments';
+import { loanSummary } from '@/lib/loans';
 import { amountClass, spokenTransaction, transactionCategory, transactionKind, transactionTag, transactionTitle } from '@/lib/transactions';
 import { useGet } from '@/lib/useGet';
-import type { Expense, ExpenseSummary, Investment } from '@/types';
+import type { Expense, ExpenseSummary, Investment, Loan } from '@/types';
 import Link from 'next/link';
 
 export function MonthCard() {
@@ -123,17 +124,20 @@ export function NetWorthCard() {
 }
 
 export function LoansAndInvestments() {
-  const loans = useGet<{ totalOwed: number; totalToReceive: number }>('/loans/summary');
+  const loans = useGet<Loan[] | { data: Loan[] }>('/loans');
   const investments = useGet<Investment[] | { data: Investment[] }>('/investments');
   return (
     <SectionCard title="Loans and investments" icon={Landmark}>
       <Async query={loans} what="your loans" skeleton={<RowsSkeleton rows={2} />}>
-        {(d) => (
-          <Rows plain>
-            <Row href="/loans" title="You owe" value={<Amount value={d.totalOwed} />} />
-            <Row href="/loans" title="Owed to you" value={<Amount value={d.totalToReceive} />} />
-          </Rows>
-        )}
+        {(d) => {
+          const { owedLabel, owed, toReceive } = loanSummary(listOf(d));
+          return (
+            <Rows plain>
+              <Row href="/loans" title={owedLabel} value={<Amount value={owed} />} />
+              <Row href="/loans" title="Owed to you" value={<Amount value={toReceive} />} />
+            </Rows>
+          );
+        }}
       </Async>
       <div className="mx-4 h-px bg-border-light" />
       <Async query={investments} what="your investments" skeleton={<RowsSkeleton rows={2} />}>

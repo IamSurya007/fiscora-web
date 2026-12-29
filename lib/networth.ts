@@ -60,5 +60,5 @@ export function shortDate(ymd: string): string {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
-  });
+  }).replace('Sept', 'Sep');
 }

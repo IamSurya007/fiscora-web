@@ -89,6 +89,8 @@ export function loanSummary(loans: Loan[], now: Date = new Date()) {
     return date !== null && date <= until ? outstanding(loan, now) : 0;
   };
   return {
+    /** The phone's words: the total has interest in it that is not due yet. */
+    owedLabel: borrowed.some((l) => (l.interestRate ?? 0) > 0 || (!l.isEmi && l.total > l.principal)) ? 'You owe, with interest' : 'You owe',
     owed: sumAmounts(borrowed.map((l) => outstanding(l, now))),
     toReceive: sumAmounts(lent.map((l) => outstanding(l, now))),
     due: sumAmounts(borrowed.map(dueBy)),

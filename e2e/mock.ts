@@ -56,6 +56,17 @@ export class MockApi {
     return this;
   }
 
+  /** For a real API: logs the request and gives the first rule for it, if any. */
+  ruleFor(req: Req): Reply | undefined {
+    this.log.push(req);
+    for (const rule of this.rulesFor) {
+      const reply = rule.times > 0 && this.matches(rule.match, req) ? rule.reply(req) : undefined;
+      if (!reply) continue;
+      rule.times--;
+      return reply;
+    }
+  }
+
   handle(req: Req): Reply {
     this.log.push(req);
     let extra: Reply = {};

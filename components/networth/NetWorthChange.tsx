@@ -2,7 +2,7 @@ import Amount from '@/components/ui/Amount';
 import { shortDay } from '@/lib/dates';
 import type { NetWorthPoint } from '@/lib/networth';
 
-/** "Up ₹12,000 since 28 Sept" over the points shown; nothing without two of them. */
+/** "Up ₹12,000 since 28 Sep" over the points shown; nothing without two of them. */
 export default function NetWorthChange({ history }: { history: NetWorthPoint[] }) {
   if (history.length < 2) return null;
   const change = history[history.length - 1].netWorth - history[0].netWorth;

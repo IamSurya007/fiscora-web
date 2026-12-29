@@ -29,10 +29,13 @@ export default function Amount({ value, plus, className }: AmountProps) {
   );
 }
 
-/** A main number that shrinks a little before it would not fit. */
-export function HeroAmount({ value, plus, size = 'hero', className }: AmountProps & { size?: 'hero' | 'title' | 'stat' }) {
+/**
+ * A main number that shrinks a little before it would not fit. Numbers side by
+ * side get each other's values in [beside], so that they stay the same size.
+ */
+export function HeroAmount({ value, plus, size = 'hero', beside = [], className }: AmountProps & { size?: 'hero' | 'title' | 'stat'; beside?: number[] }) {
   const { hidden } = useHideAmounts();
-  const chars = formatINR(value, { hidden }).length + (plus ? 1 : 0);
+  const chars = Math.max(...[value, ...beside].map((v) => formatINR(v, { hidden }).length)) + (plus ? 1 : 0);
   const rem = { hero: '2rem', title: '1.375rem', stat: '0.9375rem' }[size];
   return (
     <span className="fit block min-w-0" style={{ '--chars': chars, '--fit-size': rem } as CSSProperties}>

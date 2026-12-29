@@ -1,4 +1,5 @@
 import type { Account, Expense } from '@/types';
+import { isBalanceUnknown } from './accounts';
 import { amountText, parseAmount, sumAmounts, toPaise } from './amount';
 import type { CategoryRegistry } from './categories';
 import { DEFAULT_CREDIT_CATEGORY_ID, DEFAULT_DEBIT_CATEGORY_ID } from './categories.generated';
@@ -26,12 +27,12 @@ export interface TransactionForm {
   counted: boolean;
 }
 
-/** The account the last transaction added by hand used, else the first one. */
+/** The account the last transaction added by hand used, else the first one the user set up. */
 export function defaultAccount(accounts: Account[], history: Expense[]): string {
   const last = history
     .filter((t) => t.source === 'MANUAL' && !t.transferAccountId && findAccount(accounts, t.accountId))
     .sort((a, b) => (b.createdAt ?? b.date).localeCompare(a.createdAt ?? a.date))[0];
-  const account = findAccount(accounts, last?.accountId) ?? accounts[0];
+  const account = findAccount(accounts, last?.accountId) ?? accounts.find((a) => !isBalanceUnknown(a)) ?? accounts[0];
   return account ? accountKey(account) : 'default_bank';
 }
 
