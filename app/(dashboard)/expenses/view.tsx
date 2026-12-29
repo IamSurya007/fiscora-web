@@ -59,7 +59,7 @@ export default function TransactionsView({ start }: { start: { month: string; ca
   }, [query]);
 
   const categories = useCategories();
-  const { accounts } = useAccounts();
+  const { accounts, loaded } = useAccounts();
   const history = useHistory();
   const list = useTransactions(filters);
   const searching = !!filters.q.trim();
@@ -246,9 +246,9 @@ export default function TransactionsView({ start }: { start: { month: string; ca
               ) : (
                 <div>
                   {cards ? (
-                    <Days rows={list.rows} accounts={accounts} categories={categories} actions={actions} />
+                    <Days rows={list.rows} accounts={accounts} loaded={loaded} categories={categories} actions={actions} />
                   ) : (
-                    <Table rows={list.rows} accounts={accounts} categories={categories} actions={actions} recentFor={recentFor} onPickAll={setPicking} openId={openId} />
+                    <Table rows={list.rows} accounts={accounts} loaded={loaded} categories={categories} actions={actions} recentFor={recentFor} onPickAll={setPicking} openId={openId} />
                   )}
                   {list.hasMore && (
                     <div className="mt-4 flex justify-center">
@@ -268,6 +268,7 @@ export default function TransactionsView({ start }: { start: { month: string; ca
             key={opened.id}
             transaction={opened}
             accounts={accounts}
+            accountsLoaded={loaded}
             categories={categories}
             recent={recentFor(opened, 4)}
             onChange={show}
@@ -310,6 +311,8 @@ export default function TransactionsView({ start }: { start: { month: string; ca
 interface ListProps {
   rows: Expense[];
   accounts: Account[];
+  /** Whether `accounts` has arrived. */
+  loaded: boolean;
   categories: CategoryRegistry;
   actions: Actions;
 }
@@ -332,7 +335,7 @@ function Icon({ t, categories }: { t: Expense; categories: CategoryRegistry }) {
 }
 
 /** Phones: one card per day, with the day's spending beside the date. */
-function Days({ rows, accounts, categories, actions }: ListProps) {
+function Days({ rows, accounts, loaded, categories, actions }: ListProps) {
   const spoken = useSpokenAmount();
   const byDay = new Map<string, Expense[]>();
   for (const t of rows) byDay.set(istDate(t.date), [...(byDay.get(istDate(t.date)) ?? []), t]);
@@ -348,10 +351,10 @@ function Days({ rows, accounts, categories, actions }: ListProps) {
             </div>
             <ul className="card rows">
               {items.map((t) => {
-                const title = transactionTitle(t, categories, accounts);
+                const title = transactionTitle(t, categories, accounts, loaded);
                 const category = transactionCategory(t, categories);
                 const kind = transactionKind(t);
-                const account = accountName(accounts, t.accountId);
+                const account = accountName(accounts, t.accountId, loaded);
                 return (
                   <li key={t.id}>
                     <button
@@ -382,7 +385,7 @@ function Days({ rows, accounts, categories, actions }: ListProps) {
 }
 
 function Table({
-  rows, accounts, categories, actions, recentFor, onPickAll, openId,
+  rows, accounts, loaded, categories, actions, recentFor, onPickAll, openId,
 }: ListProps & { recentFor: (t: Expense, max: number) => CategoryValue[]; onPickAll: (t: Expense) => void; openId: string | null }) {
   // The panel beside the table has the category too, and the names need the room.
   const besidePanel = openId === null ? '' : 'xl:hidden';
@@ -403,7 +406,7 @@ function Table({
         </thead>
         <tbody>
           {rows.map((t) => {
-            const title = transactionTitle(t, categories, accounts);
+            const title = transactionTitle(t, categories, accounts, loaded);
             const category = transactionCategory(t, categories);
             const kind = transactionKind(t);
             const plain = !!t.transferAccountId || (t.splits?.length ?? 0) > 1;
@@ -424,7 +427,7 @@ function Table({
                       e.stopPropagation();
                       actions.open(t);
                     }}
-                    aria-label={spokenTransaction(title, category, t, spoken(Math.abs(t.amount)), t.transferAccountId ? undefined : accountName(accounts, t.accountId))}
+                    aria-label={spokenTransaction(title, category, t, spoken(Math.abs(t.amount)), t.transferAccountId ? undefined : accountName(accounts, t.accountId, loaded))}
                     className="flex w-full min-w-0 items-center gap-3 rounded-field text-left"
                   >
                     <Icon t={t} categories={categories} />

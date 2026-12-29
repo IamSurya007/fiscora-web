@@ -3,7 +3,7 @@
 import { CreditCard, Landmark, Pencil, Trash2, Wallet } from 'lucide-react';
 import { useState } from 'react';
 import AccountModal from '@/components/accounts/AccountModal';
-import RemovedAccounts from '@/components/accounts/RemovedAccounts';
+import RemovedAccounts, { type Removed } from '@/components/accounts/RemovedAccounts';
 import { listOf } from '@/components/transactions/useTransactions';
 import PageHeader, { AddButton } from '@/components/layout/PageHeader';
 import Amount, { HeroAmount, useSpokenAmount } from '@/components/ui/Amount';
@@ -11,7 +11,7 @@ import Button from '@/components/ui/Button';
 import { Row, Rows, SectionCard } from '@/components/ui/Card';
 import Menu from '@/components/ui/Menu';
 import ProgressBar from '@/components/ui/ProgressBar';
-import { Async, EmptyState, RowsSkeleton, StatsSkeleton } from '@/components/ui/States';
+import { Async, EmptyState, PartFailed, RowsSkeleton, StatsSkeleton } from '@/components/ui/States';
 import { useHideAmounts } from '@/context/HideAmountsContext';
 import { accountCaption, accountColor, accountGroups, accountTotals, isBalanceUnknown } from '@/lib/accounts';
 import { removeItem } from '@/lib/remove';
@@ -25,6 +25,11 @@ export default function AccountsView() {
   // undefined: closed, null: a new account.
   const [editing, setEditing] = useState<Account | null | undefined>();
   const [restoring, setRestoring] = useState(false);
+  const removed = useGet<Removed[]>('/accounts/removed');
+  const reload = () => {
+    query.reload();
+    removed.reload();
+  };
 
   return (
     <>
@@ -45,15 +50,21 @@ export default function AccountsView() {
               accounts={listOf(data)}
               onAdd={() => setEditing(null)}
               onEdit={setEditing}
-              onChanged={query.reload}
+              onChanged={reload}
             />
+            {removed.error !== undefined && <div className="mt-4"><PartFailed what="removed accounts" onRetry={removed.reload} /></div>}
+            {listOf(removed.data).filter((a) => a.recordedSince).map((a) => (
+              <p key={a.id} className="mt-4 rounded-field bg-warning-bg px-3 py-2 text-meta text-warning-text">
+                {a.recordedSince} transaction{a.recordedSince === 1 ? ' was' : 's were'} added to {a.name} after it was removed, so no balance includes {a.recordedSince === 1 ? 'it' : 'them'}. Restore the account to count {a.recordedSince === 1 ? 'it' : 'them'}.
+              </p>
+            ))}
             <p className="mt-4 text-center">
               <Button type="button" size="sm" variant="ghost" id="restore-account-btn" onClick={() => setRestoring(true)}>Restore a removed account</Button>
             </p>
           </>
         )}
       </Async>
-      {restoring && <RemovedAccounts onClose={() => setRestoring(false)} onRestored={query.reload} />}
+      {restoring && <RemovedAccounts onClose={() => setRestoring(false)} onRestored={reload} />}
       {editing !== undefined && <AccountModal account={editing} accounts={listOf(query.data)} onClose={() => setEditing(undefined)} onSaved={query.reload} />}
     </>
   );

@@ -1,6 +1,7 @@
 'use client';
 
 import { ArrowLeftRight, Plus } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import CategoryIcon from '@/components/categories/CategoryIcon';
 import CategoryPicker from '@/components/categories/CategoryPicker';
@@ -15,7 +16,7 @@ import type { CategoryRegistry } from '@/lib/categories';
 import { dayHeader } from '@/lib/dates';
 import { notify } from '@/lib/notify';
 import {
-  accountName, amountClass, categoryFields, categoryLabel, isCounted, methods, sameCategory, sources, transactionKind, transactionTitle,
+  accountName, amountClass, categoryFields, categoryLabel, isCounted, isRemovedAccount, methods, sameCategory, sources, transactionKind, transactionTitle,
   type CategoryValue,
 } from '@/lib/transactions';
 import type { Account, Expense } from '@/types';
@@ -25,10 +26,11 @@ const time = (date: string) =>
   new Date(date).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' });
 
 export default function TransactionDetails({
-  transaction: t, accounts, categories, recent, onChange, onChanged, onEdit, onDelete, onClose,
+  transaction: t, accounts, accountsLoaded, categories, recent, onChange, onChanged, onEdit, onDelete, onClose,
 }: {
   transaction: Expense;
   accounts: Account[];
+  accountsLoaded: boolean;
   categories: CategoryRegistry;
   recent: CategoryValue[];
   /** Shows a change in the list at once. */
@@ -44,7 +46,7 @@ export default function TransactionDetails({
   const [busy, setBusy] = useState(false);
 
   const kind = transactionKind(t);
-  const title = transactionTitle(t, categories, accounts);
+  const title = transactionTitle(t, categories, accounts, accountsLoaded);
   const incoming = t.amount < 0;
   const split = !!t.splits && t.splits.length > 1;
   const { parent, sub } = categories.resolve(t);
@@ -52,7 +54,8 @@ export default function TransactionDetails({
   const chips = [current, ...recent.filter((r) => !sameCategory(r, current)).slice(0, 2)];
   const source = sources[t.source];
   const method = methods.find((m) => m.value === t.method)?.label;
-  const account = accountName(accounts, t.accountId);
+  const account = accountName(accounts, t.accountId, accountsLoaded);
+  const removed = [t.accountId, t.transferAccountId].some((id) => isRemovedAccount(accounts, id, accountsLoaded));
 
   const saveChange = async (body: object, failed: string) => {
     if (busy) return;
@@ -135,6 +138,13 @@ export default function TransactionDetails({
         </p>
       )}
 
+      {removed && (
+        <p className="mt-3 rounded-field bg-warning-bg px-3 py-2 text-meta text-warning-text">
+          {kind === 'transfer' ? 'An account in this transfer was removed, so its side is in no balance.' : 'Its account was removed, so no balance includes this amount.'}{' '}
+          <Link href="/accounts" className="font-medium underline">Restore the account</Link>
+        </p>
+      )}
+
       {kind === 'transfer' ? (
         <p className="mt-3 text-text-secondary">Moved between your own accounts, so it is not spending.</p>
       ) : split ? (
@@ -194,7 +204,7 @@ export default function TransactionDetails({
           {kind === 'transfer' ? (
             <>
               <Fact label="From">{account}</Fact>
-              <Fact label="To">{accountName(accounts, t.transferAccountId)}</Fact>
+              <Fact label="To">{accountName(accounts, t.transferAccountId, accountsLoaded)}</Fact>
             </>
           ) : (
             <Fact label={incoming ? 'Received in' : 'Paid from'}>

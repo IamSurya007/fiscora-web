@@ -1,7 +1,7 @@
 'use client';
 
 import clsx from 'clsx';
-import { Home, Landmark, LogOut, MoreHorizontal, Receipt, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Globe, Home, Landmark, LogOut, MoreHorizontal, Receipt, TrendingUp, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -15,6 +15,9 @@ const tabs: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/loans', label: 'Loans', icon: Landmark },
   { href: '/investments', label: 'Invest', icon: TrendingUp },
 ];
+
+/** The landing page. On desktop the logo in the sidebar leads there. */
+const websiteItem = { href: '/', label: 'Fiscora website', icon: Globe };
 
 const look = (on: boolean) =>
   clsx(
@@ -97,7 +100,7 @@ function MoreSheet({ open, onClose, pathname }: { open: boolean; onClose: () => 
         </div>
       </div>
       <nav aria-label="All pages">
-        {[...navGroups, { label: 'You', items: [settingsItem] }].map((group) => (
+        {[...navGroups, { label: 'You', items: [settingsItem, websiteItem] }].map((group) => (
           <div key={group.label ?? 'top'}>
             {group.label && <p className="mb-1 mt-3 px-3 text-caption font-medium text-text-secondary">{group.label}</p>}
             <ul className="grid grid-cols-2 gap-x-2">

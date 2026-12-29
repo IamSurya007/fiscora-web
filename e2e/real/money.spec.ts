@@ -160,6 +160,25 @@ describe('the web on the real API', () => {
     expect((await s.get('/networth')).netWorth).toBe(4950);
   });
 
+  it('money a 1.3.0 phone adds to a removed account is pointed out until it is restored', async () => {
+    const s = await signIn('late');
+    const [first] = await s.get('/accounts');
+    await s.send('PATCH', `/accounts/${first.id}`, { name: 'SBI 4124', currentBalance: 5000 });
+    await s.send('DELETE', `/accounts/${first.id}`);
+    await s.send('POST', '/sync/expense/batch', {
+      operations: [{ clientId: crypto.randomUUID(), operationType: 'CREATE', clientVersion: 1, payload: { amount: 50, category: 'Food', merchant: 'Corner shop', date: new Date().toISOString(), accountId: '' } }],
+    });
+    await go(s.page, '/expenses');
+    await s.page.getByRole('button', { name: /^Corner shop/ }).first().click();
+    await s.page.getByRole('link', { name: 'Restore the account' }).click();
+    const note = s.page.getByText('1 transaction was added to SBI 4124 after it was removed');
+    await note.waitFor();
+    await s.page.locator('#restore-account-btn').click();
+    await dialog(s.page).getByRole('button', { name: 'Restore SBI 4124' }).click();
+    await note.waitFor({ state: 'detached' });
+    expect(await shown(s, 'SBI 4124')).toContain('₹4,950');
+  });
+
   it('a customer entry whose replies are lost twice is there once', async () => {
     const s = await signIn('entry');
     const party = await s.send('POST', '/parties', { name: 'Kiran Stores' });

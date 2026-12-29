@@ -9,11 +9,13 @@ import { shortDay } from '@/lib/dates';
 import { notify } from '@/lib/notify';
 import { useGet } from '@/lib/useGet';
 
-interface Removed {
+export interface Removed {
   id: string;
   name: string;
   removedAt: string;
   transactionCount: number;
+  /** Live transactions made after it was removed. Older servers don't send it. */
+  recordedSince?: number;
 }
 
 const payments = (n: number) => `${n} transaction${n === 1 ? '' : 's'}`;
